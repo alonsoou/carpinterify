@@ -23,13 +23,13 @@ export function Propiedades(props: Props) {
 function DeMueble({ r, cambiar, alAbrir }: Props) {
   const p = r.proyecto;
   const medida = (k: keyof Proyecto['medidas'], e: string) => (
-    <CampoMedida etiqueta={e} valor={p.medidas[k]} unidad={p.unidad} min={50} max={6000} alCambiar={(v) => cambiar((s) => ({ ...s, medidas: { ...s.medidas, [k]: v } }))} />
+    <CampoMedida etiqueta={e} valor={p.medidas[k]} unidad={p.unidad} min={50} max={6000} alCambiar={(v, g) => cambiar((s) => ({ ...s, medidas: { ...s.medidas, [k]: v } }), g)} />
   );
   return (
     <div className="propiedades">
       <h2>Mueble</h2>
       <div className="tres">{medida('ancho', 'Ancho')}{medida('alto', 'Alto')}{medida('profundidad', 'Profundidad')}</div>
-      <p className="nota">Medidas totales por fuera. Las piezas en automático se ajustan solas.</p>
+      <p className="nota">Medidas totales por fuera. Usa las flechitas, la rueda del ratón o las flechas del teclado; con Mayús avanzas de 10 en 10.</p>
       <h3>Construcción</h3>
       <Selector etiqueta="Unión entre piezas" valor={p.unionId} opciones={p.uniones.map((u) => [u.id, u.nombre])} alCambiar={(v) => cambiar((s) => ({ ...s, unionId: v }))}
         ayuda={p.uniones.find((u) => u.id === p.unionId)?.indicacion} />
@@ -48,7 +48,7 @@ function DeMueble({ r, cambiar, alAbrir }: Props) {
         <Selector etiqueta="Unidades" valor={p.unidad} opciones={[['mm', 'Milímetros'], ['cm', 'Centímetros'], ['in', 'Pulgadas']]} alCambiar={(v) => cambiar((s) => ({ ...s, unidad: v as Unidad, cuadricula: v === 'in' ? 12.7 : 10 }))} />
         <Selector etiqueta="Papel" valor={p.papel} opciones={[['carta', 'Carta'], ['a4', 'A4']]} alCambiar={(v) => cambiar((s) => ({ ...s, papel: v as 'carta' | 'a4' }))} />
       </div>
-      <CampoMedida etiqueta="Paso de la cuadrícula" valor={p.cuadricula} unidad={p.unidad} min={1} max={200} alCambiar={(v) => cambiar((s) => ({ ...s, cuadricula: v }))} ayuda="Repisas y divisiones se mueven en este paso al arrastrarlas." />
+      <CampoMedida etiqueta="Paso de la cuadrícula" valor={p.cuadricula} unidad={p.unidad} min={1} max={200} alCambiar={(v, g) => cambiar((s) => ({ ...s, cuadricula: v }), g)} ayuda="Repisas y divisiones se mueven en este paso al arrastrarlas." />
     </div>
   );
 }
@@ -68,8 +68,8 @@ function DePieza({ r, q, cambiar, alDuplicar, alQuitar }: Props & { q: Pieza }) 
   const p = r.proyecto;
   const partes = r.modelo.partes.filter((a) => a.piezaId === q.id);
   const a = partes[0];
-  const editar = (f: (x: Pieza) => Pieza) => cambiar((s) => cambiarPieza(s, q.id, f));
-  const fijar = (k: keyof Caja, v: number | undefined) => editar((x) => {
+  const editar = (f: (x: Pieza) => Pieza, grupo?: string) => cambiar((s) => cambiarPieza(s, q.id, f), grupo);
+  const fijar = (k: keyof Caja, v: number | undefined, grupo?: string) => editar((x) => {
     const fijo = { ...x.fijo };
     if (v === undefined) delete fijo[k]; else fijo[k] = v;
     // El ancla sigue a la posición, porque define en qué hueco vive la pieza.
@@ -77,7 +77,7 @@ function DePieza({ r, q, cambiar, alDuplicar, alQuitar }: Props & { q: Pieza }) 
     if (v !== undefined && k === 'y' && a) ancla.v = Math.min(0.999, Math.max(0.001, (v + a.caja.h / 2) / p.medidas.alto));
     if (v !== undefined && k === 'x' && a && x.tipo === 'division') ancla.u = Math.min(0.999, Math.max(0.001, (v + a.caja.w / 2) / p.medidas.ancho));
     return { ...x, fijo, ancla };
-  });
+  }, grupo);
   const mat = p.materiales.find((m) => m.id === q.materialId);
   const espesores = (id: string, actual: number): [string, string][] => {
     const es = p.materiales.find((m) => m.id === id)?.espesores ?? [];
@@ -106,10 +106,10 @@ function DePieza({ r, q, cambiar, alDuplicar, alQuitar }: Props & { q: Pieza }) 
 
       {total && <>
         <h3>{q.tipo === 'cajon' ? 'Medidas del frente' : 'Medidas'}</h3>
-        <div className="dos">{c.tam.map((k) => <CampoMedida key={k} etiqueta={NOMBRE_TAM[k]} valor={total[k]} unidad={p.unidad} min={1} fijo={q.fijo[k] !== undefined} alCambiar={(v) => fijar(k, v)} alLiberar={() => fijar(k, undefined)} />)}</div>
+        <div className="dos">{c.tam.map((k) => <CampoMedida key={k} etiqueta={NOMBRE_TAM[k]} valor={total[k]} unidad={p.unidad} min={1} fijo={q.fijo[k] !== undefined} alCambiar={(v, g) => fijar(k, v, g)} alLiberar={() => fijar(k, undefined)} />)}</div>
         {c.pos.length > 0 && <>
           <h3>Posición</h3>
-          <div className="dos">{c.pos.map((k) => <CampoMedida key={k} etiqueta={NOMBRE_POS[k]} valor={total[k]} unidad={p.unidad} min={-5000} fijo={q.fijo[k] !== undefined} alCambiar={(v) => fijar(k, v)} alLiberar={() => fijar(k, undefined)} />)}</div>
+          <div className="dos">{c.pos.map((k) => <CampoMedida key={k} etiqueta={NOMBRE_POS[k]} valor={total[k]} unidad={p.unidad} min={-5000} fijo={q.fijo[k] !== undefined} alCambiar={(v, g) => fijar(k, v, g)} alLiberar={() => fijar(k, undefined)} />)}</div>
         </>}
       </>}
 

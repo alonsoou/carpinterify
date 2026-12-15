@@ -128,8 +128,37 @@ export interface Proyecto {
   materiales: Material[];
   uniones: Union[];
   piezas: Pieza[];
+  /** Datos de entrega que salen en la ficha técnica. */
+  ficha?: FichaEntrega;
   creado: number;
   modificado: number;
+}
+
+/** Datos de un encargo concreto: para quién es y cómo se entrega. */
+export interface FichaEntrega {
+  cliente: string;
+  folio: string;
+  acabado: string;
+  notas: string;
+}
+
+/**
+ * Datos del negocio que firman planos, instructivo y ficha técnica.
+ * Son del taller, no de un proyecto: se guardan una vez en el navegador.
+ */
+export interface Marca {
+  negocio: string;
+  responsable: string;
+  telefono: string;
+  correo: string;
+  direccion: string;
+  sitio: string;
+  /** Leyenda al pie de cada hoja, por ejemplo derechos o garantía. */
+  pie: string;
+  /** Color de las franjas y títulos de los documentos. */
+  color: string;
+  /** Imagen ya reducida, como data URL PNG o JPEG, con su tamaño en píxeles. */
+  logo?: { src: string; w: number; h: number };
 }
 
 export type RolParte =

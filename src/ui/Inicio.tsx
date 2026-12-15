@@ -4,11 +4,11 @@ import { resolver } from '../core/resolver';
 import { nuevoId } from '../core/editar';
 import { PLANTILLAS, crearProyecto, leerProyecto } from '../core/plantillas';
 import { formatear } from '../core/unidades';
-import { duplicarProyecto, eliminarProyecto, guardarProyecto, leerTaller, listarProyectos } from '../estado/almacen';
+import { duplicarProyecto, eliminarProyecto, guardarProyecto, leerMarca, leerTaller, listarProyectos } from '../estado/almacen';
 import { dibujarIso } from '../planos/vistas';
 import { Lamina } from '../planos/HojaSvg';
 import { CampoMedida, Dialogo } from './comunes';
-import { irA } from './App';
+import { irA, irAjustes } from './App';
 
 function Miniatura({ p }: { p: Proyecto }) {
   const prims = useMemo(() => dibujarIso(resolver(p).partes, p, 4, 4, 112, 82, { grosor: 0.35 }), [p]);
@@ -21,6 +21,7 @@ export function Inicio({ noEncontrado }: { noEncontrado: boolean }) {
   const [borrar, setBorrar] = useState<Proyecto | null>(null);
   const [error, setError] = useState(noEncontrado ? 'Ese proyecto ya no está en este navegador.' : '');
   const archivo = useRef<HTMLInputElement>(null);
+  const marca = useMemo(leerMarca, []);
   const muestras = useMemo(() => PLANTILLAS.map((x) => ({ ...x, muestra: crearProyecto(x.id) })), []);
 
   const importar = async (f?: File) => {
@@ -37,8 +38,14 @@ export function Inicio({ noEncontrado }: { noEncontrado: boolean }) {
   return (
     <div className="inicio">
       <header className="cinta">
-        <h1>Escuadra</h1>
-        <p>Dibuja el mueble, obtén los planos y córtalo.</p>
+        <div className="cinta-texto">
+          <h1>Escuadra</h1>
+          <p>Dibuja el mueble, obtén los planos y córtalo.</p>
+        </div>
+        <button type="button" className="negocio" onClick={irAjustes}>
+          {marca.logo ? <img src={marca.logo.src} alt="" /> : <span className="negocio-inicial" aria-hidden="true">{(marca.negocio.trim()[0] ?? '+').toUpperCase()}</span>}
+          <span><strong>{marca.negocio.trim() || 'Tu negocio'}</strong><small>{marca.negocio.trim() || marca.logo ? 'Ajustes del negocio' : 'Agrega tu logo y tus datos'}</small></span>
+        </button>
       </header>
       <main>
         {error && <p className="franja error" role="alert">{error}</p>}

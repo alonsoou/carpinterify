@@ -21,7 +21,7 @@ interface Props {
   control: Ref<ControlLienzo>;
   alSeleccionar: (piezaId: string | null) => void;
   alMover: (piezaId: string, u: number, v: number, grupo: string) => void;
-  alMedir: (k: keyof Proyecto['medidas'], mm: number) => void;
+  alMedir: (k: keyof Proyecto['medidas'], mm: number, grupo?: string) => void;
 }
 
 type Gesto = { tipo: 'pan'; x: number; y: number; ox: number; oy: number; movido: boolean }
@@ -174,10 +174,10 @@ export function Lienzo({ proyecto: p, partes, vista, seleccion, conError, verDen
         <rect width={CINTA} height={CINTA} className="esquina" />
       </svg>
       <div className="cota-general horizontal" style={{ left: Math.max(CINTA + 70, Math.min(area.w - 80, px(t.w / 2))), top: Math.min(area.h - 46, py(t.h) + 16) }} onPointerDown={(e) => e.stopPropagation()}>
-        <CampoMedida compacto etiqueta={kH === 'ancho' ? 'Ancho total' : 'Profundidad total'} valor={p.medidas[kH]} unidad={p.unidad} min={50} max={6000} alCambiar={(v) => alMedir(kH, v)} />
+        <CampoMedida compacto etiqueta={kH === 'ancho' ? 'Ancho total' : 'Profundidad total'} valor={p.medidas[kH]} unidad={p.unidad} min={50} max={6000} alCambiar={(v, g) => alMedir(kH, v, g)} />
       </div>
-      <div className="cota-general vertical" style={{ left: Math.max(CINTA + 4, px(0) - 104), top: Math.max(CINTA + 4, Math.min(area.h - 90, py(t.h / 2) - 20)) }} onPointerDown={(e) => e.stopPropagation()}>
-        <CampoMedida compacto etiqueta={kV === 'alto' ? 'Alto total' : 'Profundidad total'} valor={p.medidas[kV]} unidad={p.unidad} min={50} max={6000} alCambiar={(v) => alMedir(kV, v)} />
+      <div className="cota-general vertical" style={{ left: Math.max(CINTA + 4, px(0) - 126), top: Math.max(CINTA + 4, Math.min(area.h - 90, py(t.h / 2) - 20)) }} onPointerDown={(e) => e.stopPropagation()}>
+        <CampoMedida compacto etiqueta={kV === 'alto' ? 'Alto total' : 'Profundidad total'} valor={p.medidas[kV]} unidad={p.unidad} min={50} max={6000} alCambiar={(v, g) => alMedir(kV, v, g)} />
       </div>
       <div className="zoom" onPointerDown={(e) => e.stopPropagation()}>
         <button type="button" onClick={() => acercar(1.25)} aria-label="Acercar">+</button>

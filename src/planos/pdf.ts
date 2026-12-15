@@ -5,11 +5,11 @@ const PT = 72 / 25.4;
 const latino = (s: string) => s.replace(/″/g, '"').replace(/[^\x20-\x7E\xA0-\xFF“”‘’–—•…€]/gu, '?');
 
 /** Documento vectorial, a escala real: imprime sin "ajustar a la página" para poder medir. */
-export async function crearPdf(hojas: Hoja[], titulo: string): Promise<Blob> {
+export async function crearPdf(hojas: Hoja[], titulo: string, autor = ''): Promise<Blob> {
   const { jsPDF } = await import('jspdf');
   const { w, h } = hojas[0];
   const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: [h, w], compress: true });
-  doc.setProperties({ title: titulo, creator: 'Escuadra' });
+  doc.setProperties({ title: titulo, creator: 'Escuadra', author: autor });
   doc.setLineJoin('round');
   hojas.forEach((hoja, i) => {
     if (i) doc.addPage([h, w], 'landscape');
@@ -24,6 +24,11 @@ export async function crearPdf(hojas: Hoja[], titulo: string): Promise<Blob> {
         const d = q.ancla === 'middle' ? ancho / 2 : q.ancla === 'end' ? ancho : 0;
         if (q.rot) doc.text(s, q.x, q.y + d, { angle: -q.rot });
         else doc.text(s, q.x - d, q.y);
+        continue;
+      }
+      if (q.t === 'imagen') {
+        const formato = q.src.startsWith('data:image/jpeg') ? 'JPEG' : 'PNG';
+        try { doc.addImage(q.src, formato, q.x, q.y, q.w, q.h, undefined, 'FAST'); } catch { /* un logo dañado no debe impedir el PDF */ }
         continue;
       }
       const conTrazo = !!q.trazo && (q.grosor ?? 0.2) > 0;

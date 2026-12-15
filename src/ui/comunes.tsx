@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import type { TipoPieza, Unidad } from '../core/tipos';
 import { formatear, leerMedida } from '../core/unidades';
 
@@ -6,7 +6,8 @@ interface CampoMedidaProps {
   etiqueta: string;
   valor: number;
   unidad: Unidad;
-  alCambiar: (mm: number) => void;
+  /** `grupo` junta en un solo paso de deshacer los cambios seguidos con flechas o rueda. */
+  alCambiar: (mm: number, grupo?: string) => void;
   min?: number;
   max?: number;
   ayuda?: string;
@@ -16,11 +17,24 @@ interface CampoMedidaProps {
   alLiberar?: () => void;
 }
 
-/** Campo de medida: acepta decimales, fracciones y unidades escritas a mano. */
+/**
+ * Campo de medida: acepta decimales, fracciones y unidades escritas a mano.
+ * Se ajusta con las flechitas (dejándolas presionadas avanza solo), con las
+ * flechas del teclado o con la rueda del ratón sobre el campo activo o las flechitas.
+ */
 export function CampoMedida({ etiqueta, valor, unidad, alCambiar, min = 0, max = 20000, ayuda, compacto, fijo, alLiberar }: CampoMedidaProps) {
   const id = useId();
   const [texto, setTexto] = useState<string | null>(null);
   const [error, setError] = useState('');
+  const caja = useRef<HTMLDivElement>(null);
+  const entrada = useRef<HTMLInputElement>(null);
+  // Durante una ráfaga de pasos se suma sobre el último valor enviado, sin esperar a que la app redibuje.
+  const rafaga = useRef<{ valor: number; grupo: string; fin: number } | null>(null);
+  const repetir = useRef<number | undefined>(undefined);
+  const giro = useRef(0);
+  const ultimo = useRef({ valor, texto, min, max, unidad, alCambiar });
+  ultimo.current = { valor, texto, min, max, unidad, alCambiar };
+
   const confirmar = () => {
     if (texto === null) return;
     const mm = leerMedida(texto, unidad);
@@ -30,31 +44,81 @@ export function CampoMedida({ etiqueta, valor, unidad, alCambiar, min = 0, max =
     setTexto(null);
     if (Math.abs(mm - valor) > 0.01) alCambiar(mm);
   };
-  const paso = (s: number) => {
-    const base = (texto !== null ? leerMedida(texto, unidad) : null) ?? valor;
-    const mm = Math.min(max, Math.max(min, base + s * (unidad === 'in' ? 25.4 / 16 : 1)));
+  const paso = useCallback((s: number) => {
+    const u = ultimo.current;
+    const ahora = Date.now();
+    let r = rafaga.current;
+    if (!r || ahora > r.fin) {
+      const escrito = u.texto !== null ? leerMedida(u.texto, u.unidad) : null;
+      r = { valor: escrito ?? u.valor, grupo: `${id}-${ahora}`, fin: 0 };
+    }
+    const unidadPaso = u.unidad === 'in' ? 25.4 / 16 : 1;
+    // En pulgadas redondea al dieciseisavo para no arrastrar fracciones raras.
+    const crudo = r.valor + s * unidadPaso;
+    const mm = Math.min(u.max, Math.max(u.min, u.unidad === 'in' ? Math.round(crudo / unidadPaso) * unidadPaso : Math.round(crudo * 1000) / 1000));
+    rafaga.current = { valor: mm, grupo: r.grupo, fin: ahora + 900 };
     setTexto(null); setError('');
-    alCambiar(mm);
+    if (Math.abs(mm - u.valor) > 0.001) u.alCambiar(mm, r.grupo);
+  }, [id]);
+
+  const parar = () => { clearTimeout(repetir.current); repetir.current = undefined; };
+  const empezar = (s: number) => (e: React.PointerEvent) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    parar();
+    paso(s * (e.shiftKey ? 10 : 1));
+    // Al dejarlo presionado avanza solo, y acelera después de un rato.
+    let n = 0;
+    const seguir = () => { n++; paso(s * (e.shiftKey || n > 25 ? 10 : 1)); repetir.current = window.setTimeout(seguir, n > 8 ? 45 : 90); };
+    repetir.current = window.setTimeout(seguir, 420);
   };
+  useEffect(() => parar, []);
+
+  // La rueda necesita un oyente no pasivo para que no se desplace el panel.
+  useEffect(() => {
+    const el = caja.current!;
+    const rueda = (e: WheelEvent) => {
+      const activo = document.activeElement === entrada.current;
+      if (!activo && !(e.target as HTMLElement).closest('.pasos')) return;
+      e.preventDefault();
+      const d = (e.deltaY || e.deltaX) * (e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? 400 : 1);
+      // Suma el giro para que un panel táctil no salte de golpe.
+      giro.current = Math.sign(giro.current) === Math.sign(d) ? giro.current + d : d;
+      if (Math.abs(giro.current) < 30) return;
+      giro.current = 0;
+      paso((d < 0 ? 1 : -1) * (e.shiftKey ? 10 : 1));
+    };
+    el.addEventListener('wheel', rueda, { passive: false });
+    return () => el.removeEventListener('wheel', rueda);
+  }, [paso]);
+
   return (
     <div className={`campo${compacto ? ' campo-compacto' : ''}`}>
-      <label htmlFor={id}>{etiqueta}</label>
-      <div className={`medida${error ? ' con-error' : ''}`} data-unidad={unidad}>
-        <input id={id} inputMode={unidad === 'in' ? 'text' : 'decimal'} autoComplete="off" value={texto ?? formatear(valor, unidad)}
+      <label htmlFor={id}>{etiqueta}<span className="unidad-etiqueta"> ({unidad})</span></label>
+      <div ref={caja} className={`medida${error ? ' con-error' : ''}`} data-unidad={unidad}>
+        <input ref={entrada} id={id} inputMode={unidad === 'in' ? 'text' : 'decimal'} autoComplete="off" value={texto ?? formatear(valor, unidad)}
           aria-invalid={!!error} aria-describedby={error || ayuda ? `${id}-n` : undefined}
           onFocus={(e) => e.target.select()}
           onChange={(e) => { setTexto(e.target.value); setError(''); }}
-          onBlur={confirmar}
+          onBlur={() => { confirmar(); rafaga.current = null; }}
           onKeyDown={(e) => {
             e.stopPropagation();
             if (e.key === 'Enter') { confirmar(); (e.target as HTMLInputElement).select(); }
             if (e.key === 'Escape') { setTexto(null); setError(''); }
             if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); paso((e.key === 'ArrowUp' ? 1 : -1) * (e.shiftKey ? 10 : 1)); }
           }} />
-        <span aria-hidden="true">{unidad}</span>
+        <span className="unidad" aria-hidden="true">{unidad}</span>
         {fijo !== undefined && (fijo
           ? <button type="button" className="auto" onClick={() => { setTexto(null); setError(''); alLiberar?.(); }} title="Medida fija. Suéltala para que la app la vuelva a calcular.">Soltar</button>
           : <em title="La calcula la app. Escribe un valor para fijarla.">auto</em>)}
+        <span className="pasos" title="Clic para subir o bajar. Déjalo presionado o usa la rueda del ratón. Con Mayús avanza de 10 en 10.">
+          <button type="button" tabIndex={-1} aria-label={`Subir ${etiqueta}`} onPointerDown={empezar(1)} onPointerUp={parar} onPointerLeave={parar} onPointerCancel={parar} onContextMenu={(e) => e.preventDefault()}>
+            <svg viewBox="0 0 10 6" width="10" height="6" aria-hidden="true"><path d="M1 5l4-4 4 4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          </button>
+          <button type="button" tabIndex={-1} aria-label={`Bajar ${etiqueta}`} onPointerDown={empezar(-1)} onPointerUp={parar} onPointerLeave={parar} onPointerCancel={parar} onContextMenu={(e) => e.preventDefault()}>
+            <svg viewBox="0 0 10 6" width="10" height="6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          </button>
+        </span>
       </div>
       {error ? <p className="nota error" id={`${id}-n`} role="alert">{error}</p> : ayuda ? <p className="nota" id={`${id}-n`}>{ayuda}</p> : null}
     </div>

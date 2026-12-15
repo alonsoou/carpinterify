@@ -1,12 +1,34 @@
 /** Guardado local (en este navegador) e historial de cambios. */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { Proyecto } from '../core/tipos';
+import type { Marca, Proyecto } from '../core/tipos';
 import { crearProyecto, leerProyecto, tallerInicial, type Taller } from '../core/plantillas';
 import { nuevoId } from '../core/editar';
 
 const PREFIJO = 'escuadra.proyecto.';
 const TALLER = 'escuadra.taller';
 const INICIADO = 'escuadra.iniciado';
+const MARCA = 'escuadra.marca';
+
+export const marcaInicial = (): Marca => ({ negocio: '', responsable: '', telefono: '', correo: '', direccion: '', sitio: '', pie: '', color: '#1b2a30' });
+
+/** Datos del negocio que firman los documentos. */
+export function leerMarca(): Marca {
+  const base = marcaInicial();
+  try {
+    const m = JSON.parse(localStorage.getItem(MARCA) ?? 'null') as Partial<Marca> | null;
+    if (!m || typeof m !== 'object') return base;
+    const r = { ...base };
+    for (const k of Object.keys(base) as (keyof Marca)[]) if (typeof m[k] === 'string') (r[k] as string) = m[k] as string;
+    if (m.logo && typeof m.logo.src === 'string' && /^data:image\/(png|jpeg);base64,/.test(m.logo.src) && m.logo.w > 0 && m.logo.h > 0) r.logo = m.logo;
+    return r;
+  } catch { return base; }
+}
+
+/** Devuelve false si el navegador no dejó guardar, casi siempre por un logo muy pesado. */
+export function guardarMarca(m: Marca): boolean {
+  try { localStorage.setItem(MARCA, JSON.stringify(m)); return true; } catch { return false; }
+}
+
 
 export function listarProyectos(): Proyecto[] {
   const r: Proyecto[] = [];
