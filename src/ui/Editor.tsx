@@ -154,7 +154,7 @@ export function Editor({ inicial }: { inicial: Proyecto }) {
       </header>
 
       {pestana === 'cortes' && <Cortes r={r} />}
-      {pestana === 'planos' && <Planos r={r} />}
+      {pestana === 'planos' && <Planos r={r} cambiar={cambiar} />}
       {pestana === 'diseno' && (
         <main className={`mesa${panel ? ` con-${panel}` : ''}`}>
           <aside className="panel izquierda" aria-label="Biblioteca de piezas">
@@ -195,7 +195,7 @@ export function Editor({ inicial }: { inicial: Proyecto }) {
                 <Lienzo proyecto={p} partes={r.modelo.partes} vista={vista} seleccion={seleccion} conError={conError} verDentro={verDentro} previa={previa} control={lienzo}
                   alSeleccionar={setSeleccion}
                   alMover={(id, u, v, grupo) => cambiar((s) => moverPieza(s, id, u, v), grupo)}
-                  alMedir={(k, mm) => cambiar((s) => ({ ...s, medidas: { ...s.medidas, [k]: mm } }))} />
+                  alMedir={(k, mm, g) => cambiar((s) => ({ ...s, medidas: { ...s.medidas, [k]: mm } }), g)} />
                 {doble && tresD}
               </>}
               {nota && <p className="aviso-flotante" role="status">{nota}</p>}

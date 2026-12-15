@@ -1,8 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
+import type { FichaEntrega, Proyecto } from '../core/tipos';
 import type { Resultado } from '../core/calcular';
 import { csvCortes, csvHerrajes } from '../core/csv';
 import { conUnidad, formatear } from '../core/unidades';
-import { descargar, nombreArchivo } from '../estado/almacen';
+import { descargar, leerMarca, nombreArchivo } from '../estado/almacen';
+import { CampoTexto, Dialogo } from './comunes';
+import { irAjustes } from './App';
 import { SECCIONES, describirCanto, generarHojas } from '../planos/paginas';
 import { crearPdf } from '../planos/pdf';
 import { Lamina } from '../planos/HojaSvg';
@@ -47,14 +50,39 @@ export function Cortes({ r }: { r: Resultado }) {
   );
 }
 
-export function Planos({ r }: { r: Resultado }) {
-  const hojas = useMemo(() => generarHojas(r), [r]);
+const FICHA_VACIA: FichaEntrega = { cliente: '', folio: '', acabado: '', notas: '' };
+
+function DatosEntrega({ p, cambiar, alCerrar }: { p: Proyecto; cambiar: (f: (p: Proyecto) => Proyecto) => void; alCerrar: () => void }) {
+  const ficha = { ...FICHA_VACIA, ...p.ficha };
+  const poner = (k: keyof FichaEntrega, v: string) => cambiar((s) => ({ ...s, ficha: { ...FICHA_VACIA, ...s.ficha, [k]: v.trim() } }));
+  const id = useId();
+  const [notas, setNotas] = useState(ficha.notas);
+  return (
+    <Dialogo titulo="Datos de entrega" alCerrar={() => { if (notas.trim() !== ficha.notas) poner('notas', notas); alCerrar(); }}>
+      <p>Salen en la ficha técnica y en el cajetín de cada hoja. Son de este proyecto; tu logo y tus datos de contacto están en Ajustes del negocio.</p>
+      <div className="dos">
+        <CampoTexto etiqueta="Cliente" valor={ficha.cliente} alCambiar={(v) => poner('cliente', v)} />
+        <CampoTexto etiqueta="Folio o número de pedido" valor={ficha.folio} alCambiar={(v) => poner('folio', v)} />
+      </div>
+      <CampoTexto etiqueta="Acabado" valor={ficha.acabado} alCambiar={(v) => poner('acabado', v)} ayuda="Ej. Laca mate blanca, tinte nogal, melamina sin acabado." />
+      <div className="campo">
+        <label htmlFor={id}>Notas para el cliente o el taller</label>
+        <textarea id={id} rows={4} value={notas} onChange={(e) => setNotas(e.target.value)} onBlur={() => poner('notas', notas)} onKeyDown={(e) => e.stopPropagation()} />
+      </div>
+    </Dialogo>
+  );
+}
+
+export function Planos({ r, cambiar }: { r: Resultado; cambiar: (f: (p: Proyecto) => Proyecto) => void }) {
+  const marca = useMemo(leerMarca, []);
+  const hojas = useMemo(() => generarHojas(r, marca), [r, marca]);
   const [estado, setEstado] = useState('');
+  const [datos, setDatos] = useState(false);
   const p = r.proyecto;
   if (!hojas.length) return <div className="resultados"><p>Agrega piezas en Diseño para generar los planos.</p></div>;
   const bajar = async () => {
     setEstado('Preparando PDF...');
-    try { descargar(await crearPdf(hojas, p.nombre), nombreArchivo(p, '.pdf')); setEstado('PDF descargado.'); } catch { setEstado('No se pudo crear el PDF. Prueba con Imprimir y elige “Guardar como PDF”.'); }
+    try { descargar(await crearPdf(hojas, p.nombre, marca.negocio), nombreArchivo(p, '.pdf')); setEstado('PDF descargado.'); } catch { setEstado('No se pudo crear el PDF. Prueba con Imprimir y elige “Guardar como PDF”.'); }
   };
   const { w, h } = hojas[0];
   return (
@@ -64,9 +92,13 @@ export function Planos({ r }: { r: Resultado }) {
         <nav aria-label="Secciones del documento">{SECCIONES.filter((s) => hojas.some((x) => x.seccion === s)).map((s) => (
           <button key={s} type="button" onClick={() => document.getElementById(`s-${s}`)?.scrollIntoView({ block: 'start' })}>{s}</button>
         ))}</nav>
-        <span role="status" className="nota">{estado}</span>
-        <button type="button" className="btn" onClick={() => window.print()}>Imprimir</button>
-        <button type="button" className="btn primario" onClick={() => void bajar()}>Descargar PDF</button>
+        <div className="acciones-planos">
+          <span role="status" className="nota">{estado}</span>
+          <button type="button" className="btn" onClick={() => setDatos(true)}>Datos de entrega</button>
+          <button type="button" className="btn" onClick={irAjustes}>{marca.logo || marca.negocio ? 'Logo y negocio' : 'Agregar tu logo'}</button>
+          <button type="button" className="btn" onClick={() => window.print()}>Imprimir</button>
+          <button type="button" className="btn primario" onClick={() => void bajar()}>Descargar PDF</button>
+        </div>
       </div>
       <Pendientes r={r} />
       <div className="hojas">{hojas.map((x, i) => (
@@ -74,6 +106,7 @@ export function Planos({ r }: { r: Resultado }) {
           <Lamina prims={x.prims} w={x.w} h={x.h} etiqueta={`Hoja ${i + 1}: ${x.titulo}`} />
         </section>
       ))}</div>
+      {datos && <DatosEntrega p={p} cambiar={cambiar} alCerrar={() => setDatos(false)} />}
     </div>
   );
 }

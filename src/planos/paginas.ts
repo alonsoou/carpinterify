@@ -1,24 +1,41 @@
 /** Compone las hojas del documento: vistas, cortes, piezas, tableros, armado y criterios. */
 import type { Resultado } from '../core/calcular';
-import type { Eje, Parte } from '../core/tipos';
+import type { Eje, Marca, Parte } from '../core/tipos';
 import { codigoDe, orientacion, type Corte } from '../core/cortes';
 import { GRUPOS_REGLAS, OPCIONES_CONSTRUCCION } from '../core/valores';
 import { conUnidad, formatear } from '../core/unidades';
 import { tam } from '../core/geometria';
 import { esEmbutida } from '../core/uniones';
-import { COTA, GRIS, ROJO, TINTA, anchoTexto, cotasH, cotasV, linea, parrafo, recortar, rect, tabla, texto, type Hoja, type Prim } from './dibujo';
+import { COTA, GRIS, ROJO, TINTA, anchoTexto, cotasH, cotasV, linea, parrafo, partirLineas, recortar, rect, tabla, texto, type Hoja, type Prim } from './dibujo';
 import { dibujarIso, dibujarOrtogonal } from './vistas';
 
 const PAPELES = { carta: [279.4, 215.9], a4: [297, 210] } as const;
 const ESCALAS = [1, 2, 2.5, 5, 7.5, 10, 12.5, 15, 20, 25, 30, 40, 50, 75, 100, 150, 200];
 const escalaPara = (f: number) => ESCALAS.find((e) => e >= f) ?? Math.ceil(f);
 const M = 10;
-const PIE = 13;
+const PIE = 18;
 const unicos = (v: number[], tol = 0.15) => [...v].sort((a, b) => a - b).filter((n, i, a) => i === 0 || n - a[i - 1] > tol);
 
-export const SECCIONES = ['Vistas', 'Despiezado', 'Cortes y herrajes', 'Piezas a detalle', 'Tableros', 'Armado', 'Criterios'] as const;
+export const SECCIONES = ['Ficha técnica', 'Vistas', 'Despiezado', 'Cortes y herrajes', 'Piezas a detalle', 'Tableros', 'Armado', 'Criterios'] as const;
 
-export function generarHojas(r: Resultado): Hoja[] {
+/** Coloca el logo dentro de una caja sin deformarlo. */
+function logoEn(m: Marca | undefined, x: number, y: number, w: number, h: number, alin: 'start' | 'end' = 'start'): { prim: Prim; w: number } | null {
+  if (!m?.logo || !(m.logo.w > 0 && m.logo.h > 0)) return null;
+  const k = Math.min(w / m.logo.w, h / m.logo.h);
+  const lw = m.logo.w * k;
+  const lh = m.logo.h * k;
+  return { prim: { t: 'imagen', x: alin === 'end' ? x + w - lw : x, y: y + (h - lh) / 2, w: lw, h: lh, src: m.logo.src }, w: lw };
+}
+
+const colorValido = (c?: string) => (c && /^#[0-9a-f]{6}$/i.test(c) ? c : TINTA);
+
+/** Junta los datos de contacto en renglones cortos. */
+export function contacto(m?: Marca): string[] {
+  if (!m) return [];
+  return [[m.responsable, m.telefono].filter(Boolean).join('  ·  '), [m.correo, m.sitio].filter(Boolean).join('  ·  '), m.direccion].map((x) => x.trim()).filter(Boolean);
+}
+
+export function generarHojas(r: Resultado, marca?: Marca): Hoja[] {
   const p = r.proyecto;
   const { partes } = r.modelo;
   if (!partes.length) return [];
@@ -36,6 +53,77 @@ export function generarHojas(r: Resultado): Hoja[] {
     return h;
   };
   const nombreMat = (id: string) => p.materiales.find((m) => m.id === id)?.nombre ?? 'Sin material';
+  const acento = colorValido(marca?.color);
+  const fecha = new Date(p.modificado).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' });
+  const ficha = p.ficha;
+
+  // ---------- Ficha técnica ----------
+  {
+    const h = nueva('Ficha técnica', 'Ficha técnica');
+    const o = h.prims;
+    // Encabezado: logo y datos del negocio a la izquierda; tipo de documento a la derecha.
+    const logo = logoEn(marca, x0, y0, 48, 22);
+    if (logo) o.push(logo.prim);
+    const tx = logo ? x0 + logo.w + 6 : x0;
+    const negocio = marca?.negocio.trim();
+    let ty = y0 + 6;
+    if (negocio) { o.push(texto(tx, ty, recortar(negocio, x1 - tx - 60, 5.4, true), 5.4, { negrita: true })); ty += 5; }
+    for (const l of contacto(marca)) { o.push(texto(tx, ty, recortar(l, x1 - tx - 60, 2.7), 2.7, { color: GRIS })); ty += 3.8; }
+    o.push(texto(x1, y0 + 6, 'FICHA TÉCNICA', 3.4, { ancla: 'end', negrita: true, color: acento }));
+    o.push(texto(x1, y0 + 11, fecha, 2.7, { ancla: 'end', color: GRIS }));
+    if (ficha?.folio.trim()) o.push(texto(x1, y0 + 15, recortar(`Folio ${ficha.folio.trim()}`, 55, 2.7), 2.7, { ancla: 'end', color: GRIS }));
+    const yr = Math.max(logo ? y0 + 25 : y0 + 14, ty + 1, ficha?.folio.trim() ? y0 + 18 : 0);
+    o.push(rect(x0, yr, x1 - x0, 1, { relleno: acento, trazo: undefined }));
+
+    // Nombre del mueble
+    let y = parrafo(o, x0, yr + 4, p.nombre, x1 - x0, 7.5, { negrita: true });
+    o.push(texto(x0, y + 3.6, `${f(p.medidas.ancho)} × ${f(p.medidas.alto)} × ${f(p.medidas.profundidad)} ${p.unidad}  (ancho × alto × fondo)`, 3.4, { color: GRIS }));
+    y += 9;
+
+    // Dibujo a la izquierda, datos a la derecha
+    const colX = x0 + (x1 - x0) * 0.5 + 6;
+    o.push(...dibujarIso(partes, p, x0, y + 2, colX - x0 - 12, y1 - y - 4));
+    const colW = x1 - colX;
+    let yd = y;
+    const seccion = (t: string) => {
+      o.push(texto(colX, yd + 3.6, t.toUpperCase(), 2.6, { negrita: true, color: acento }));
+      yd += 5;
+      o.push(linea(colX, yd, x1, yd, { trazo: acento, grosor: 0.3 }));
+      yd += 0.6;
+    };
+    const dato = (k: string, v: string, max = 3) => {
+      if (yd > y1 - 6) return;
+      const todas = partirLineas(v || '—', colW - 40, 2.8);
+      const lineas = todas.slice(0, max);
+      if (todas.length > max) lineas[max - 1] = recortar(`${lineas[max - 1]} ${todas[max]}`, colW - 40, 2.8);
+      lineas.forEach((l, i) => o.push(texto(colX + 38, yd + 3.9 + i * 3.6, l, 2.8)));
+      o.push(texto(colX, yd + 3.9, k, 2.5, { color: GRIS }));
+      yd += 2 + lineas.length * 3.6;
+      o.push(linea(colX, yd, x1, yd, { trazo: '#dfe4e3', grosor: 0.12 }));
+    };
+    if (ficha && (ficha.cliente.trim() || ficha.acabado.trim())) {
+      seccion('Encargo');
+      if (ficha.cliente.trim()) dato('Cliente', ficha.cliente.trim());
+      if (ficha.acabado.trim()) dato('Acabado', ficha.acabado.trim());
+      yd += 4;
+    }
+    seccion('Especificaciones');
+    dato('Medidas totales', `${f(p.medidas.ancho)} × ${f(p.medidas.alto)} × ${f(p.medidas.profundidad)} ${p.unidad}`);
+    const usados = new Map<string, Set<number>>();
+    for (const a of partes) { if (!usados.has(a.materialId)) usados.set(a.materialId, new Set()); usados.get(a.materialId)!.add(a.espesor); }
+    dato('Materiales', [...usados].map(([id, es]) => `${nombreMat(id)} (${[...es].sort((a, b) => a - b).map(u).join(', ')})`).join('; '));
+    dato('Unión principal', p.uniones.find((x) => x.id === p.unionId)?.nombre ?? '');
+    dato('Piezas a cortar', `${r.cortes.reduce((n, c) => n + c.cantidad, 0)} piezas en ${r.cortes.length} medidas distintas`);
+    if (r.despiece.length) dato('Tableros', r.despiece.map((g) => `${g.hojas.length} ${g.hojas.length === 1 ? 'hoja' : 'hojas'} de ${nombreMat(g.materialId)} ${u(g.espesor)}`).join('; '));
+    const herr = r.herrajes.filter((x) => !/cubrecanto/i.test(x.nombre));
+    if (herr.length) dato('Herrajes', herr.map((x) => `${x.nombre}: ${x.cantidad} ${x.unidad}`).join('; '), 6);
+    const notas = ficha?.notas.trim();
+    if (notas && yd < y1 - 14) {
+      yd += 4;
+      seccion('Notas');
+      parrafo(o, colX, yd + 0.6, notas, colW, 2.8);
+    }
+  }
 
   // ---------- Vistas ----------
   {
@@ -233,20 +321,55 @@ export function generarHojas(r: Resultado): Hoja[] {
     tabla(h.prims, x0 + cw + 8, y, cols, filas.slice(mitad), y1, 2.6);
   }
 
-  // Marco y pie de plano
-  const fecha = new Date(p.modificado).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' });
+  // Marco y cajetín
   const errores = r.avisos.filter((a) => a.nivel === 'error').length;
+  const negocio = marca?.negocio.trim() ?? '';
+  const datos = contacto(marca);
+  const pie = marca?.pie.trim() ?? '';
   hojas.forEach((h, i) => {
     const yp = H - M - PIE;
     const o = h.prims;
-    o.push(rect(M, M, W - 2 * M, H - 2 * M, { grosor: 0.4 }), linea(M, yp, W - M, yp, { grosor: 0.4 }));
-    o.push(texto(M + 4, yp + 5.4, recortar(p.nombre, 78, 3.8, true), 3.8, { negrita: true }));
-    o.push(texto(M + 4, yp + 10, `${f(p.medidas.ancho)} × ${f(p.medidas.alto)} × ${f(p.medidas.profundidad)} ${p.unidad} (ancho × alto × fondo)`, 2.6, { color: GRIS }));
-    o.push(linea(M + 88, yp, M + 88, H - M), texto(M + 92, yp + 5.4, recortar(h.titulo, 84, 3.4), 3.4));
-    if (errores) o.push(texto(M + 92, yp + 10, `Diseño con ${errores} ${errores === 1 ? 'error' : 'errores'} por corregir: no cortar todavía`, 2.6, { color: ROJO, negrita: true }));
-    const dx = W - M - 72;
-    o.push(linea(dx, yp, dx, H - M), texto(dx + 3, yp + 5.4, h.escala ? `Escala ${h.escala}` : 'Sin escala', 2.8), texto(dx + 3, yp + 10, `Medidas en ${p.unidad === 'in' ? 'pulgadas' : p.unidad}`, 2.6, { color: GRIS }));
-    o.push(texto(W - M - 4, yp + 5.4, `Hoja ${i + 1} de ${hojas.length}`, 2.8, { ancla: 'end' }), texto(W - M - 4, yp + 10, fecha, 2.6, { ancla: 'end', color: GRIS }));
+    const etiqueta = (x: number, y: number, t: string) => o.push(texto(x, y, t, 1.9, { color: GRIS, negrita: true }));
+    o.push(rect(M, M, W - 2 * M, H - 2 * M, { grosor: 0.4 }), linea(M, yp, W - M, yp, { trazo: acento, grosor: 0.8 }));
+    // Quién lo hizo
+    const cA = M + 70;
+    const logo = logoEn(marca, M + 2.5, yp + 2.5, 20, PIE - 5);
+    if (logo) o.push(logo.prim);
+    const ta = logo ? M + 2.5 + logo.w + 3 : M + 3;
+    const anchoA = cA - ta - 2;
+    etiqueta(ta, yp + 3.8, 'ELABORÓ');
+    if (negocio) {
+      o.push(texto(ta, yp + 8.2, recortar(negocio, anchoA, 3.2, true), 3.2, { negrita: true }));
+      datos.slice(0, 2).forEach((l, k) => o.push(texto(ta, yp + 11.9 + k * 3, recortar(l, anchoA, 2.2), 2.2, { color: GRIS })));
+    } else o.push(linea(ta, yp + 13, cA - 4, yp + 13, { trazo: '#b9c3c2', grosor: 0.15 }));
+    // Qué mueble
+    const cB = cA + 66;
+    o.push(linea(cA, yp, cA, H - M, { grosor: 0.2 }));
+    etiqueta(cA + 3, yp + 3.8, 'PROYECTO');
+    o.push(texto(cA + 3, yp + 8.2, recortar(p.nombre, 60, 3.2, true), 3.2, { negrita: true }));
+    o.push(texto(cA + 3, yp + 11.9, `${f(p.medidas.ancho)} × ${f(p.medidas.alto)} × ${f(p.medidas.profundidad)} ${p.unidad}`, 2.3, { color: GRIS }));
+    if (ficha?.cliente.trim()) o.push(texto(cA + 3, yp + 15, recortar(`Cliente: ${ficha.cliente.trim()}`, 60, 2.3), 2.3, { color: GRIS }));
+    // Qué muestra la hoja
+    const cD = W - M - 66;
+    o.push(linea(cB, yp, cB, H - M, { grosor: 0.2 }));
+    etiqueta(cB + 3, yp + 3.8, 'CONTENIDO');
+    const lineas = partirLineas(h.titulo, cD - cB - 6, 3);
+    const dos = errores ? lineas.slice(0, 1) : lineas.slice(0, 2);
+    dos.forEach((l, k) => o.push(texto(cB + 3, yp + 8.2 + k * 3.8, k === dos.length - 1 && lineas.length > dos.length ? recortar(`${l} ${lineas.slice(k + 1).join(' ')}`, cD - cB - 6, 3) : l, 3)));
+    if (errores) o.push(texto(cB + 3, yp + 13, recortar(`Diseño con ${errores} ${errores === 1 ? 'error' : 'errores'}: no cortar todavía`, cD - cB - 6, 2.3), 2.3, { color: ROJO, negrita: true }));
+    // Escala y unidades
+    const cE = W - M - 33;
+    o.push(linea(cD, yp, cD, H - M, { grosor: 0.2 }), linea(cE, yp, cE, H - M, { grosor: 0.2 }), linea(cD, yp + PIE / 2, W - M, yp + PIE / 2, { trazo: '#c3cccb', grosor: 0.15 }));
+    etiqueta(cD + 3, yp + 3.4, 'ESCALA');
+    o.push(texto(cD + 3, yp + 7.6, h.escala || 'Sin escala', 2.8));
+    etiqueta(cD + 3, yp + PIE / 2 + 3.4, 'UNIDADES');
+    o.push(texto(cD + 3, yp + PIE / 2 + 7.6, p.unidad === 'in' ? 'Pulgadas' : p.unidad === 'cm' ? 'Centímetros' : 'Milímetros', 2.8));
+    // Número de hoja y fecha
+    etiqueta(cE + 3, yp + 3.4, 'HOJA');
+    o.push(texto(cE + 3, yp + 7.6, `${i + 1} de ${hojas.length}`, 2.8, { negrita: true }));
+    etiqueta(cE + 3, yp + PIE / 2 + 3.4, ficha?.folio.trim() ? 'FOLIO / FECHA' : 'FECHA');
+    o.push(texto(cE + 3, yp + PIE / 2 + 7.6, recortar(ficha?.folio.trim() ? `${ficha.folio.trim()} · ${fecha}` : fecha, 28, 2.6), 2.6));
+    if (pie) o.push(texto(W / 2, H - M + 4.2, recortar(pie, W - 2 * M, 2), 2, { ancla: 'middle', color: GRIS }));
   });
   return hojas;
 }
@@ -257,8 +380,8 @@ export function describirCanto(c: Corte): string {
 }
 
 // ---------- Fichas de pieza ----------
-interface Marca { l: number; a: number; cara: string; canto: boolean }
-interface Ficha { corte: Corte; parte: Parte; cantidad: number; marcas: Marca[]; ranuras: { l: number; a: number; w: number; h: number }[]; espejo: boolean; largo: Eje; ancho: Eje }
+interface Barreno { l: number; a: number; cara: string; canto: boolean }
+interface Ficha { corte: Corte; parte: Parte; cantidad: number; marcas: Barreno[]; ranuras: { l: number; a: number; w: number; h: number }[]; espejo: boolean; largo: Eje; ancho: Eje }
 
 const CARAS: Record<string, string> = { 'x-': 'cara izquierda', 'x+': 'cara derecha', 'y-': 'cara de abajo', 'y+': 'cara de arriba', 'z-': 'cara de atrás', 'z+': 'cara del frente' };
 
@@ -270,7 +393,7 @@ export function fichasDePiezas(r: Resultado): Ficha[] {
     for (const id of corte.partes) {
       const parte = r.modelo.partes.find((a) => a.id === id)!;
       const e = orientacion(parte, corte.veta);
-      const marcas: Marca[] = [];
+      const marcas: Barreno[] = [];
       const ranuras: Ficha['ranuras'] = [];
       for (const c of r.modelo.contactos) {
         if (c.a !== id && c.b !== id) continue;

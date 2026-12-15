@@ -7,6 +7,7 @@ export type Prim =
   | ({ t: 'linea'; x1: number; y1: number; x2: number; y2: number } & Trazo)
   | ({ t: 'poli'; pts: [number, number][] } & Trazo)
   | ({ t: 'circulo'; x: number; y: number; r: number } & Trazo)
+  | { t: 'imagen'; x: number; y: number; w: number; h: number; src: string }
   | { t: 'texto'; x: number; y: number; s: string; tam: number; ancla?: 'start' | 'middle' | 'end'; rot?: number; negrita?: boolean; color?: string };
 
 export interface Hoja { seccion: string; titulo: string; w: number; h: number; prims: Prim[] }

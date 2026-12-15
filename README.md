@@ -35,6 +35,9 @@ Para abrirla desde una tableta en la misma red: `npm run dev -- --host` y usa la
 3. Toca el cajón y cambia su alto, material o corredera. Una medida dice “auto” mientras la calcula la app; al escribirla queda fija, y “Soltar” la regresa a automática.
 4. Revisa la franja inferior: avisa si algo choca o no cabe.
 5. Abre **Cortes y herrajes** y **Planos y armado**; descarga PDF o CSV.
+6. En **Planos y armado**, usa **Datos de entrega** para anotar cliente, folio, acabado y notas. Salen en la ficha técnica y en el cajetín de cada hoja.
+
+Medidas: cada campo tiene flechitas para subir o bajar (dejándolas presionadas avanzan solas). Con el campo activo, o con el puntero sobre las flechitas, también funciona la rueda del ratón. `Mayús` avanza de 10 en 10. Una ráfaga de cambios se deshace en un solo paso.
 
 Atajos: flechas mueven la pieza elegida, `Supr` la quita, `Ctrl+D` duplica, `Ctrl+Z` y `Ctrl+Y` deshacen y rehacen.
 
@@ -49,6 +52,9 @@ Atajos: flechas mueven la pieza elegida, `Supr` la quita, `Ctrl+D` duplica, `Ctr
 - PDF vectorial, CSV de cortes y de herrajes, impresión y archivo de respaldo del proyecto.
 - Milímetros, centímetros y pulgadas en fracciones. Materiales, espesores, hojas y reglas editables.
 - Autoguardado, duplicar proyectos, deshacer y rehacer.
+- **Ajustes del negocio** (botón “Tu negocio” en el inicio): logo, nombre, responsable, teléfono, correo, sitio, dirección, color de acento y leyenda al pie. Se guardan en este navegador y firman todos los documentos.
+- **Ficha técnica** como primera hoja del PDF: logo, datos de contacto, vista 3D, medidas, materiales, tableros, herrajes, cliente, acabado y notas.
+- Cajetín profesional en cada hoja: quién elaboró (con logo), proyecto y cliente, contenido, escala, unidades, número de hoja, folio y fecha.
 
 ## Valores iniciales
 
@@ -78,6 +84,7 @@ No son normas. Son puntos de partida editables en **Holguras y reglas** y **Mate
 - **Madera maciza:** aparece en la lista de cortes, sin acomodo en tablas.
 - **Pulgadas:** se redondean a 1/32 al mostrarse. El cálculo interno conserva la medida exacta.
 - **Guardado local.** Los proyectos viven en el navegador; borrar sus datos los elimina. Usa “Guardar archivo” como respaldo. Todavía no hay cuentas ni sincronización.
+- **Logo y datos del negocio:** se guardan en el navegador, no dentro del archivo del proyecto. En otro equipo hay que capturarlos de nuevo. El logo se reduce a 640 px por lado; en el PDF se ve nítido a tamaño de cajetín y de encabezado.
 - **Uniones:** el nombre del herraje es editable; agregar un tipo de unión nuevo todavía requiere editar `src/core/valores.ts`.
 
 Antes de cortar un mueble real, verifica una pieza de muestra con tus herrajes.

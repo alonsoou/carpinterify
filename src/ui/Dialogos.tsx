@@ -6,7 +6,7 @@ import { nuevoId } from '../core/editar';
 import { guardarTaller } from '../estado/almacen';
 import { CampoMedida, CampoTexto, Dialogo, Selector } from './comunes';
 
-interface Props { p: Proyecto; cambiar: (f: (p: Proyecto) => Proyecto) => void; alCerrar: () => void }
+interface Props { p: Proyecto; cambiar: (f: (p: Proyecto) => Proyecto, grupo?: string) => void; alCerrar: () => void }
 
 function GuardarTaller({ p }: { p: Proyecto }) {
   const [listo, setListo] = useState('');
@@ -29,7 +29,7 @@ function CampoLista({ etiqueta, valores, p, alCambiar, ayuda }: { etiqueta: stri
 }
 
 export function Reglas({ p, cambiar, alCerrar }: Props) {
-  const regla = (k: string, v: number | boolean | number[]) => cambiar((s) => ({ ...s, reglas: { ...s.reglas, [k]: v } }));
+  const regla = (k: string, v: number | boolean | number[], g?: string) => cambiar((s) => ({ ...s, reglas: { ...s.reglas, [k]: v } }), g);
   return (
     <Dialogo ancho titulo="Holguras y reglas" alCerrar={alCerrar} acciones={<>
       <button type="button" className="btn" onClick={() => cambiar((s) => ({ ...s, reglas: { ...structuredClone(REGLAS_INICIALES), cubierta: s.reglas.cubierta, base: s.reglas.base, frentes: s.reglas.frentes, respaldo: s.reglas.respaldo, fondoCajon: s.reglas.fondoCajon } }))}>Volver a valores iniciales</button>
@@ -39,8 +39,8 @@ export function Reglas({ p, cambiar, alCerrar }: Props) {
       {GRUPOS_REGLAS.map((g) => (
         <section key={g.titulo}><h3>{g.titulo}</h3>
           <div className="rejilla-reglas">{g.campos.map((c) => c.esMedida === false
-            ? <CampoMedida key={c.clave} etiqueta={c.nombre} valor={p.reglas[c.clave]} unidad={'pzas' as 'mm'} min={0} max={50} alCambiar={(v) => regla(c.clave, Math.round(v))} ayuda={c.ayuda} />
-            : <CampoMedida key={c.clave} etiqueta={c.nombre} valor={p.reglas[c.clave]} unidad={p.unidad} min={c.clave.startsWith('separacion') || c.clave === 'margenUnion' ? 10 : 0} max={5000} alCambiar={(v) => regla(c.clave, v)} ayuda={c.ayuda} />)}
+            ? <CampoMedida key={c.clave} etiqueta={c.nombre} valor={p.reglas[c.clave]} unidad={'pzas' as 'mm'} min={0} max={50} alCambiar={(v, g) => regla(c.clave, Math.round(v), g)} ayuda={c.ayuda} />
+            : <CampoMedida key={c.clave} etiqueta={c.nombre} valor={p.reglas[c.clave]} unidad={p.unidad} min={c.clave.startsWith('separacion') || c.clave === 'margenUnion' ? 10 : 0} max={5000} alCambiar={(v, g) => regla(c.clave, v, g)} ayuda={c.ayuda} />)}
             {g.titulo === 'Puertas y cajones' && <CampoLista etiqueta="Largos de corredera que consigues" valores={p.reglas.largosCorredera} p={p} alCambiar={(v) => regla('largosCorredera', v)} ayuda="Sepáralos con coma y espacio. La app elige el más largo que cabe." />}
             {g.titulo === 'Corte y tolerancia' && <div className="campo"><label className="casilla"><input type="checkbox" checked={p.reglas.descontarCanto} onChange={(e) => regla('descontarCanto', e.target.checked)} /> Descontar el cubrecanto del corte</label><p className="nota">Actívalo si usas cubrecanto grueso y quieres la medida final exacta.</p></div>}
           </div>
