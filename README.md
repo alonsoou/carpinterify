@@ -4,9 +4,15 @@ Aplicación web para carpinteros: diseña el mueble arrastrando piezas y obtén 
 
 La arquitectura y el modelo de datos están en [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md).
 
-## Cómo ejecutarla
+## Úsala en línea
 
-Necesitas Node.js 22 o más reciente.
+<https://alonsoou.github.io/carpinterify/>
+
+Cada cambio que llega a `main` corre las pruebas y, si pasan, se publica solo (ver `.github/workflows/publicar.yml`). Los proyectos se guardan en el navegador de cada dispositivo; usa “Guardar archivo” para respaldarlos.
+
+## Ejecutarla en tu equipo (opcional)
+
+Necesitas Node.js 22 o más reciente. En Windows, si PowerShell bloquea `npm`, usa `npm.cmd`.
 
 ```powershell
 npm install
