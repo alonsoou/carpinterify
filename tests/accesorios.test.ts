@@ -3,6 +3,8 @@ import { calcular } from '../src/core/calcular';
 import { crearProyecto, leerProyecto } from '../src/core/plantillas';
 import { CATALOGO, CATEGORIAS, SIN_JALADERA, categoriaDe, ubicarJaladeras } from '../src/core/accesorios';
 import type { Proyecto } from '../src/core/tipos';
+import { ACABADOS } from '../src/core/accesorios';
+import { generarHojas } from '../src/planos/paginas';
 
 const nombres = (p: Proyecto) => calcular(p).herrajes.map((h) => h.nombre);
 
@@ -75,5 +77,19 @@ describe('accesorios', () => {
     const js = ubicarJaladeras(calcular(p).modelo.partes, p);
     expect(js).toHaveLength(2);
     for (const j of js) expect(Math.abs(j.caja.x + j.caja.w / 2 - p.medidas.ancho / 2)).toBeLessThan(80);
+  });
+
+  it('las jaladeras salen en los planos y la ficha técnica con su color', () => {
+    for (const acabado of ['plateado', 'dorado', 'negro'] as const) {
+      const p = { ...crearProyecto('cocina'), herrajesMueble: { acabado } };
+      const hojas = generarHojas(calcular(p));
+      const color = ACABADOS[acabado].oscuro;
+      const conMetal = (i: number) => hojas[i].prims.some((q) => q.t !== 'texto' && q.t !== 'imagen' && q.trazo === color);
+      expect(hojas[0].seccion).toBe('Ficha técnica');
+      expect(conMetal(0), `${acabado} en la ficha técnica`).toBe(true);
+      expect(conMetal(hojas.findIndex((h) => h.seccion === 'Vistas')), `${acabado} en las vistas`).toBe(true);
+    }
+    const sin = { ...crearProyecto('cocina'), herrajesMueble: { jaladera: SIN_JALADERA } };
+    expect(generarHojas(calcular(sin))[0].prims.some((q) => q.t !== 'texto' && q.t !== 'imagen' && q.trazo === ACABADOS.plateado.oscuro)).toBe(false);
   });
 });

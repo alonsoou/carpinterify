@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { AccesorioProyecto, Material, Proyecto } from '../core/tipos';
-import { BISAGRAS, BISAGRA_INICIAL, CATALOGO, CATEGORIAS, JALADERAS, JALADERA_INICIAL, SIN_JALADERA, accesorio, categoriaDe, type Categoria } from '../core/accesorios';
+import { ACABADOS, type Acabado, BISAGRAS, BISAGRA_INICIAL, CATALOGO, CATEGORIAS, JALADERAS, JALADERA_INICIAL, SIN_JALADERA, accesorio, categoriaDe, type Categoria } from '../core/accesorios';
 import { GRUPOS_REGLAS, REGLAS_INICIALES } from '../core/valores';
 import { formatear, leerMedida } from '../core/unidades';
 import { nuevoId } from '../core/editar';
@@ -111,8 +111,9 @@ export function Accesorios({ p, cambiar, alCerrar }: Props) {
       <p>{RESUMEN_AUTOMATICO}</p>
       {(hay('puerta') || hay('cajon')) && (
         <section><h3>Bisagra y jaladera del mueble</h3>
-          <div className="dos">
+          <div className="dos tres-col">
             {hay('puerta') && <Selector etiqueta="Bisagra" valor={p.herrajesMueble?.bisagra ?? BISAGRA_INICIAL} opciones={BISAGRAS.map((x) => [x.id, x.nombre])} alCambiar={(v) => herrajes('bisagra', v)} ayuda={accesorio(p.herrajesMueble?.bisagra ?? BISAGRA_INICIAL)?.detalle} />}
+            <Selector etiqueta="Color de herrajes" valor={p.herrajesMueble?.acabado ?? 'plateado'} opciones={Object.entries(ACABADOS).map(([k, v]): [string, string] => [k, v.nombre])} alCambiar={(v) => cambiar((s) => ({ ...s, herrajesMueble: { ...s.herrajesMueble, acabado: v as Acabado } }))} />
             <Selector etiqueta="Jaladera" valor={p.herrajesMueble?.jaladera ?? JALADERA_INICIAL} opciones={[...JALADERAS.map((x): [string, string] => [x.id, x.nombre]), [SIN_JALADERA, 'Sin jaladera']]} alCambiar={(v) => herrajes('jaladera', v)} ayuda="Cada puerta o cajón puede llevar otra: elígela al seleccionar la pieza." />
           </div>
         </section>

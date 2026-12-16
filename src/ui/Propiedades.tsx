@@ -5,7 +5,7 @@ import { NOMBRES_TIPO, OPCIONES_CONSTRUCCION } from '../core/valores';
 import { conUnidad, formatear } from '../core/unidades';
 import { codigoDe, medidasCorte } from '../core/cortes';
 import { CampoMedida, CampoTexto, Selector } from './comunes';
-import { BISAGRAS, BISAGRA_INICIAL, JALADERAS, JALADERA_INICIAL, SIN_JALADERA, accesorio, bisagraDe } from '../core/accesorios';
+import { ACABADOS, type Acabado, BISAGRAS, BISAGRA_INICIAL, JALADERAS, JALADERA_INICIAL, SIN_JALADERA, accesorio, bisagraDe } from '../core/accesorios';
 
 interface Props {
   r: Resultado;
@@ -47,6 +47,7 @@ function DeMueble({ r, cambiar, alAbrir }: Props) {
       <h3>Herrajes y accesorios</h3>
       {p.piezas.some((q) => q.tipo === 'puerta') && <Selector etiqueta="Bisagra" valor={p.herrajesMueble?.bisagra ?? BISAGRA_INICIAL} opciones={BISAGRAS.map((x) => [x.id, x.nombre])} alCambiar={(v) => cambiar((s) => ({ ...s, herrajesMueble: { ...s.herrajesMueble, bisagra: v } }))} />}
       {p.piezas.some((q) => q.tipo === 'puerta' || q.tipo === 'cajon') && <Selector etiqueta="Jaladera" valor={p.herrajesMueble?.jaladera ?? JALADERA_INICIAL} opciones={[...JALADERAS.map((x): [string, string] => [x.id, x.nombre]), [SIN_JALADERA, 'Sin jaladera']]} alCambiar={(v) => cambiar((s) => ({ ...s, herrajesMueble: { ...s.herrajesMueble, jaladera: v } }))} />}
+      {p.piezas.some((q) => q.tipo === 'puerta' || q.tipo === 'cajon') && <Selector etiqueta="Color de herrajes" valor={p.herrajesMueble?.acabado ?? 'plateado'} opciones={Object.entries(ACABADOS).map(([k, v]): [string, string] => [k, v.nombre])} alCambiar={(v) => cambiar((s) => ({ ...s, herrajesMueble: { ...s.herrajesMueble, acabado: v as Acabado } }))} />}
       <button type="button" className="btn" onClick={() => alAbrir('accesorios')}>{p.accesorios?.length ? `Accesorios agregados (${p.accesorios.length})` : 'Agregar accesorios'}</button>
       <p className="nota">Tuercas, rondanas, patas, taquetes, cerraduras y todo lo que no cuenta la app sola.</p>
       <h3>Hoja de trabajo</h3>

@@ -133,7 +133,7 @@ export interface Proyecto {
   uniones: Union[];
   piezas: Pieza[];
   /** Bisagra y jaladera que se usan si la pieza no dice otra. Ids del catálogo. */
-  herrajesMueble?: { bisagra?: string; jaladera?: string };
+  herrajesMueble?: { bisagra?: string; jaladera?: string; acabado?: 'plateado' | 'dorado' | 'negro' };
   /** Accesorios que agrega el carpintero, además de los que cuenta la app. */
   accesorios?: AccesorioProyecto[];
   /** Datos de entrega que salen en la ficha técnica. */

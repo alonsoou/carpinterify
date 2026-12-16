@@ -189,6 +189,16 @@ export function categoriaDe(nombre: string): Categoria {
   return 'otros';
 }
 
+export type Acabado = 'plateado' | 'dorado' | 'negro';
+
+/** Colores para dibujar el metal: relleno claro, orilla y tono para la vista 3D. */
+export const ACABADOS: Record<Acabado, { nombre: string; claro: string; medio: string; oscuro: string }> = {
+  plateado: { nombre: 'Plateado', claro: '#e4e8ea', medio: '#b3bbbf', oscuro: '#5f686c' },
+  dorado: { nombre: 'Dorado', claro: '#f3dc96', medio: '#d1a640', oscuro: '#7a5a12' },
+  negro: { nombre: 'Negro mate', claro: '#5a6064', medio: '#33383b', oscuro: '#111416' },
+};
+export const acabadoDe = (p: Proyecto) => ACABADOS[p.herrajesMueble?.acabado ?? 'plateado'] ?? ACABADOS.plateado;
+
 export interface JaladeraDibujo { piezaId: string; parteId: string; caja: Caja; forma: Forma['tipo'] }
 
 /**

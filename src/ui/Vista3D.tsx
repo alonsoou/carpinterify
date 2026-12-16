@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { ubicarJaladeras } from '../core/accesorios';
+import { acabadoDe, ubicarJaladeras } from '../core/accesorios';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import type { Parte, Proyecto } from '../core/tipos';
 import { explotar } from '../planos/vistas';
@@ -87,6 +87,8 @@ export default function Vista3D({ proyecto: p, partes, seleccion, conError, alSe
     const e = escena.current;
     if (!e) return;
     limpiar(e.grupo);
+    const metal = new THREE.MeshStandardMaterial({ color: acabadoDe(p).medio, metalness: 0.55, roughness: 0.28, emissive: acabadoDe(p).oscuro, emissiveIntensity: 0.15 });
+    const jaladeras = ubicarJaladeras(partes, p);
     for (const a of partes) {
       if (!(a.caja.w > 0 && a.caja.h > 0 && a.caja.d > 0)) continue;
       const c = explotar(a, p.medidas, separar);
@@ -99,6 +101,29 @@ export default function Vista3D({ proyecto: p, partes, seleccion, conError, alSe
       malla.userData.pieza = a.piezaId;
       malla.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: '#1b2a30', transparent: true, opacity: 0.55 })));
       const centro = new THREE.Vector3((c.x + c.w / 2 - ancho / 2) / 1000, (c.y + c.h / 2) / 1000, (c.z + c.d / 2 - profundidad / 2) / 1000);
+      // Las jaladeras cuelgan de su frente: así se mueven al abrir o separar.
+      for (const { caja: j, forma } of jaladeras.filter((x) => x.parteId === a.id)) {
+        const g = forma === 'perilla'
+          ? new THREE.CylinderGeometry(j.w / 2000, j.w / 2600, j.d / 1000, 28).rotateX(Math.PI / 2)
+          : forma === 'barra'
+            ? (j.h > j.w ? new THREE.CylinderGeometry(j.w / 2000, j.w / 2000, j.h / 1000, 16) : new THREE.CylinderGeometry(j.h / 2000, j.h / 2000, j.w / 1000, 16).rotateZ(Math.PI / 2))
+            : new THREE.BoxGeometry(j.w / 1000, j.h / 1000, j.d / 1000);
+        const m = new THREE.Mesh(g, metal);
+        const sale = forma === 'barra' ? j.d - Math.min(j.w, j.h) / 2 : j.d / 2;
+        m.position.set((j.x + j.w / 2 - (a.caja.x + a.caja.w / 2)) / 1000, (j.y + j.h / 2 - (a.caja.y + a.caja.h / 2)) / 1000, (a.caja.d / 2 + sale) / 1000);
+        malla.add(m);
+        if (forma === 'barra') {
+          // Dos postes que unen la barra con el frente.
+          const vertical = j.h > j.w;
+          const largo = vertical ? j.h : j.w;
+          for (const k of [-1, 1]) {
+            const poste = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, sale / 1000, 12).rotateX(Math.PI / 2), metal);
+            const off = (k * (largo / 2 - 12)) / 1000;
+            poste.position.set(m.position.x + (vertical ? 0 : off), m.position.y + (vertical ? off : 0), (a.caja.d / 2 + sale / 2) / 1000);
+            malla.add(poste);
+          }
+        }
+      }
       if (abrir && a.rol === 'puerta') {
         const q = p.piezas.find((z) => z.id === a.piezaId);
         const izq = q?.hojas === 2 ? a.id.endsWith(':izq') : q?.abre !== 'der';
@@ -113,18 +138,6 @@ export default function Vista3D({ proyecto: p, partes, seleccion, conError, alSe
         malla.position.copy(centro);
         if (abrir && a.grupo === 'cajon') malla.position.z += profundidad / 2200;
         e.grupo.add(malla);
-      }
-    }
-    // Jaladeras: solo con el mueble armado y cerrado, porque se mueven con su frente.
-    if (!separar && !abrir) {
-      const metal = new THREE.MeshStandardMaterial({ color: '#8d969a', metalness: 0.6, roughness: 0.35 });
-      for (const { caja: c, forma } of ubicarJaladeras(partes, p)) {
-        const geo = forma === 'perilla'
-          ? new THREE.CylinderGeometry(c.w / 2000, c.w / 2400, c.d / 1000, 24).rotateX(Math.PI / 2)
-          : new THREE.BoxGeometry(c.w / 1000, c.h / 1000, c.d / 1000);
-        const m = new THREE.Mesh(geo, metal);
-        m.position.set((c.x + c.w / 2 - ancho / 2) / 1000, (c.y + c.h / 2) / 1000, (c.z + c.d / 2 - profundidad / 2) / 1000);
-        e.grupo.add(m);
       }
     }
     e.render();
