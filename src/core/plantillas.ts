@@ -129,5 +129,9 @@ export function leerProyecto(dato: unknown): Proyecto {
     throw new Error('El archivo no es un proyecto de Escuadra o está dañado.');
   }
   const base = crearProyecto('vacio');
-  return { ...base, ...d, reglas: { ...base.reglas, ...d.reglas }, uniones: d.uniones?.length ? d.uniones : base.uniones } as Proyecto;
+  const accesorios = Array.isArray(d.accesorios)
+    ? d.accesorios.filter((x) => x && typeof x.nombre === 'string' && x.nombre.trim() && typeof x.cantidad === 'number' && Number.isFinite(x.cantidad) && x.cantidad > 0)
+      .map((x) => ({ id: typeof x.id === 'string' ? x.id : Math.random().toString(36).slice(2, 10), catalogoId: typeof x.catalogoId === 'string' ? x.catalogoId : undefined, nombre: x.nombre.trim(), categoria: typeof x.categoria === 'string' ? x.categoria : 'otros', cantidad: x.cantidad, unidad: typeof x.unidad === 'string' && x.unidad ? x.unidad : 'pza', uso: typeof x.uso === 'string' ? x.uso : '' }))
+    : undefined;
+  return { ...base, ...d, reglas: { ...base.reglas, ...d.reglas }, uniones: d.uniones?.length ? d.uniones : base.uniones, accesorios } as Proyecto;
 }

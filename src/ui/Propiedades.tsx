@@ -5,6 +5,7 @@ import { NOMBRES_TIPO, OPCIONES_CONSTRUCCION } from '../core/valores';
 import { conUnidad, formatear } from '../core/unidades';
 import { codigoDe, medidasCorte } from '../core/cortes';
 import { CampoMedida, CampoTexto, Selector } from './comunes';
+import { BISAGRAS, BISAGRA_INICIAL, JALADERAS, JALADERA_INICIAL, SIN_JALADERA, accesorio, bisagraDe } from '../core/accesorios';
 
 interface Props {
   r: Resultado;
@@ -12,7 +13,7 @@ interface Props {
   cambiar: (f: (p: Proyecto) => Proyecto, grupo?: string) => void;
   alDuplicar: (id: string) => void;
   alQuitar: (id: string) => void;
-  alAbrir: (d: 'reglas' | 'materiales') => void;
+  alAbrir: (d: 'reglas' | 'materiales' | 'accesorios') => void;
 }
 
 export function Propiedades(props: Props) {
@@ -43,6 +44,11 @@ function DeMueble({ r, cambiar, alAbrir }: Props) {
         <button type="button" className="btn" onClick={() => alAbrir('reglas')}>Holguras y reglas</button>
         <button type="button" className="btn" onClick={() => alAbrir('materiales')}>Materiales</button>
       </div>
+      <h3>Herrajes y accesorios</h3>
+      {p.piezas.some((q) => q.tipo === 'puerta') && <Selector etiqueta="Bisagra" valor={p.herrajesMueble?.bisagra ?? BISAGRA_INICIAL} opciones={BISAGRAS.map((x) => [x.id, x.nombre])} alCambiar={(v) => cambiar((s) => ({ ...s, herrajesMueble: { ...s.herrajesMueble, bisagra: v } }))} />}
+      {p.piezas.some((q) => q.tipo === 'puerta' || q.tipo === 'cajon') && <Selector etiqueta="Jaladera" valor={p.herrajesMueble?.jaladera ?? JALADERA_INICIAL} opciones={[...JALADERAS.map((x): [string, string] => [x.id, x.nombre]), [SIN_JALADERA, 'Sin jaladera']]} alCambiar={(v) => cambiar((s) => ({ ...s, herrajesMueble: { ...s.herrajesMueble, jaladera: v } }))} />}
+      <button type="button" className="btn" onClick={() => alAbrir('accesorios')}>{p.accesorios?.length ? `Accesorios agregados (${p.accesorios.length})` : 'Agregar accesorios'}</button>
+      <p className="nota">Tuercas, rondanas, patas, taquetes, cerraduras y todo lo que no cuenta la app sola.</p>
       <h3>Hoja de trabajo</h3>
       <div className="dos">
         <Selector etiqueta="Unidades" valor={p.unidad} opciones={[['mm', 'Milímetros'], ['cm', 'Centímetros'], ['in', 'Pulgadas']]} alCambiar={(v) => cambiar((s) => ({ ...s, unidad: v as Unidad, cuadricula: v === 'in' ? 12.7 : 10 }))} />
@@ -120,6 +126,12 @@ function DePieza({ r, q, cambiar, alDuplicar, alQuitar }: Props & { q: Pieza }) 
         {q.hojas !== 2 && <Selector etiqueta="Bisagras" valor={q.abre ?? 'izq'} opciones={[['izq', 'A la izquierda'], ['der', 'A la derecha']]} alCambiar={(v) => editar((x) => ({ ...x, abre: v as 'izq' | 'der' }))} />}
       </div>}
 
+      {(q.tipo === 'puerta' || q.tipo === 'cajon') && <Selector etiqueta="Jaladera" valor={q.jaladera ?? ''}
+        opciones={[['', `La del mueble (${p.herrajesMueble?.jaladera === SIN_JALADERA ? 'sin jaladera' : accesorio(p.herrajesMueble?.jaladera ?? JALADERA_INICIAL)?.nombre ?? ''})`], ...JALADERAS.map((x): [string, string] => [x.id, x.nombre]), [SIN_JALADERA, 'Sin jaladera']]}
+        alCambiar={(v) => editar((x) => ({ ...x, jaladera: v || undefined }))} />}
+      {q.tipo === 'puerta' && <Selector etiqueta="Bisagra" valor={q.bisagra ?? ''}
+        opciones={[['', `La del mueble (${bisagraDe(p).nombre})`], ...BISAGRAS.map((x): [string, string] => [x.id, x.nombre])]}
+        alCambiar={(v) => editar((x) => ({ ...x, bisagra: v || undefined }))} ayuda={q.bisagra ? accesorio(q.bisagra)?.detalle : undefined} />}
       {q.tipo === 'cajon' && q.caja && <>
         <button type="button" className="enlace" onClick={() => cambiar(repartirCajones)}>Repartir todos los cajones por igual</button>
         <h3>Caja del cajón</h3>

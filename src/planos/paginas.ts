@@ -6,6 +6,9 @@ import { GRUPOS_REGLAS, OPCIONES_CONSTRUCCION } from '../core/valores';
 import { conUnidad, formatear } from '../core/unidades';
 import { tam } from '../core/geometria';
 import { esEmbutida } from '../core/uniones';
+import { CATEGORIAS, categoriaDe } from '../core/accesorios';
+
+const f1 = (n: number) => String(Number(n.toFixed(1)));
 import { COTA, GRIS, ROJO, TINTA, anchoTexto, cotasH, cotasV, linea, parrafo, partirLineas, recortar, rect, tabla, texto, type Hoja, type Prim } from './dibujo';
 import { dibujarIso, dibujarOrtogonal } from './vistas';
 
@@ -208,10 +211,10 @@ export function generarHojas(r: Resultado, marca?: Marca): Hoja[] {
       filas = t.resto;
       if (!filas.length) parrafo(h.prims, x0, t.y + 2, `El largo corre a lo largo de la veta. ${p.reglas.descontarCanto ? 'Las medidas ya descuentan el cubrecanto.' : 'Las medidas no descuentan el cubrecanto.'} La app no suma sobrantes para cepillar o refilar.`, x1 - x0, 2.6, { color: GRIS });
     } while (filas.length);
-    let hs = r.herrajes.map((x) => [x.nombre, `${x.cantidad} ${x.unidad}`, x.uso]);
+    let hs = r.herrajes.map((x) => [CATEGORIAS.find((k) => k.id === categoriaDe(x.nombre))?.nombre ?? '', x.nombre, `${f1(x.cantidad)} ${x.unidad}`, x.uso]);
     while (hs.length) {
       const h = nueva('Cortes y herrajes', 'Herrajes y accesorios');
-      const t = tabla(h.prims, x0, y0, [{ titulo: 'Herraje', ancho: 100 }, { titulo: 'Cantidad', ancho: 30, alin: 'end' }, { titulo: 'Para', ancho: x1 - x0 - 130 }], hs, y1 - 10);
+      const t = tabla(h.prims, x0, y0, [{ titulo: 'Tipo', ancho: 38 }, { titulo: 'Herraje', ancho: 96 }, { titulo: 'Cantidad', ancho: 26, alin: 'end' }, { titulo: 'Para', ancho: x1 - x0 - 160 }], hs, y1 - 10);
       hs = t.resto;
       if (!hs.length) parrafo(h.prims, x0, t.y + 2, 'Cantidades exactas según el diseño, salvo el cubrecanto. Compra algunas piezas extra y confirma medidas con tu proveedor.', x1 - x0, 2.6, { color: GRIS });
     }

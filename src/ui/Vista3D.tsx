@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
+import { ubicarJaladeras } from '../core/accesorios';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import type { Parte, Proyecto } from '../core/tipos';
 import { explotar } from '../planos/vistas';
@@ -112,6 +113,18 @@ export default function Vista3D({ proyecto: p, partes, seleccion, conError, alSe
         malla.position.copy(centro);
         if (abrir && a.grupo === 'cajon') malla.position.z += profundidad / 2200;
         e.grupo.add(malla);
+      }
+    }
+    // Jaladeras: solo con el mueble armado y cerrado, porque se mueven con su frente.
+    if (!separar && !abrir) {
+      const metal = new THREE.MeshStandardMaterial({ color: '#8d969a', metalness: 0.6, roughness: 0.35 });
+      for (const { caja: c, forma } of ubicarJaladeras(partes, p)) {
+        const geo = forma === 'perilla'
+          ? new THREE.CylinderGeometry(c.w / 2000, c.w / 2400, c.d / 1000, 24).rotateX(Math.PI / 2)
+          : new THREE.BoxGeometry(c.w / 1000, c.h / 1000, c.d / 1000);
+        const m = new THREE.Mesh(geo, metal);
+        m.position.set((c.x + c.w / 2 - ancho / 2) / 1000, (c.y + c.h / 2) / 1000, (c.z + c.d / 2 - profundidad / 2) / 1000);
+        e.grupo.add(m);
       }
     }
     e.render();

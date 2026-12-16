@@ -52,6 +52,10 @@ export interface Pieza {
   /** puerta */
   hojas?: 1 | 2;
   abre?: 'izq' | 'der';
+  /** puerta y cajón: id del catálogo, 'ninguna' o ausente para usar la del mueble */
+  jaladera?: string;
+  /** puerta: id del catálogo o ausente para usar la del mueble */
+  bisagra?: string;
   /** cajón */
   caja?: { materialId: string; espesor: number; fondoMaterialId: string; fondoEspesor: number; corredera?: number };
 }
@@ -128,10 +132,25 @@ export interface Proyecto {
   materiales: Material[];
   uniones: Union[];
   piezas: Pieza[];
+  /** Bisagra y jaladera que se usan si la pieza no dice otra. Ids del catálogo. */
+  herrajesMueble?: { bisagra?: string; jaladera?: string };
+  /** Accesorios que agrega el carpintero, además de los que cuenta la app. */
+  accesorios?: AccesorioProyecto[];
   /** Datos de entrega que salen en la ficha técnica. */
   ficha?: FichaEntrega;
   creado: number;
   modificado: number;
+}
+
+/** Accesorio agregado a mano: del catálogo o con el nombre que le da tu proveedor. */
+export interface AccesorioProyecto {
+  id: string;
+  catalogoId?: string;
+  nombre: string;
+  categoria: string;
+  cantidad: number;
+  unidad: string;
+  uso: string;
 }
 
 /** Datos de un encargo concreto: para quién es y cómo se entrega. */

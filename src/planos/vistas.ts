@@ -2,6 +2,7 @@
 import type { Caja, Parte, Proyecto, Punto3 } from '../core/tipos';
 import type { Prim } from './dibujo';
 import { TINTA, linea, rect, texto } from './dibujo';
+import { ubicarJaladeras } from '../core/accesorios';
 
 export type Vista = 'frente' | 'lado' | 'arriba';
 export interface Plano2D { x: number; y: number; w: number; h: number; prof: number }
@@ -31,6 +32,11 @@ export function dibujarOrtogonal(partes: Parte[], p: Proyecto, v: Vista, x0: num
     const tapada = pl.slice(i + 1).some(({ r: s }) => s.prof > r.prof - 0.01 && s.x <= r.x + 0.1 && s.y <= r.y + 0.1 && s.x + s.w >= r.x + r.w - 0.1 && s.y + s.h >= r.y + r.h - 0.1);
     if (tapada) out.push(rect(x0 + r.x * esc, y0 + r.y * esc, r.w * esc, r.h * esc, { guion: true, grosor: 0.13, trazo: '#8a9599' }));
   });
+  for (const { caja, forma } of ubicarJaladeras(partes, p)) {
+    const r = proyectar(caja, p.medidas, v);
+    if (forma === 'perilla' && v === 'frente') out.push({ t: 'circulo', x: x0 + (r.x + r.w / 2) * esc, y: y0 + (r.y + r.h / 2) * esc, r: (r.w / 2) * esc, relleno: '#b9c1c4', trazo: '#1b2a30', grosor: 0.2 });
+    else out.push(rect(x0 + r.x * esc, y0 + r.y * esc, r.w * esc, r.h * esc, { relleno: '#b9c1c4', grosor: 0.2 }));
+  }
   return out;
 }
 

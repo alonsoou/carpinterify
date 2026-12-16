@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import type { Material, Proyecto } from '../core/tipos';
+import type { AccesorioProyecto, Material, Proyecto } from '../core/tipos';
+import { BISAGRAS, BISAGRA_INICIAL, CATALOGO, CATEGORIAS, JALADERAS, JALADERA_INICIAL, SIN_JALADERA, accesorio, categoriaDe, type Categoria } from '../core/accesorios';
 import { GRUPOS_REGLAS, REGLAS_INICIALES } from '../core/valores';
 import { formatear, leerMedida } from '../core/unidades';
 import { nuevoId } from '../core/editar';
@@ -81,6 +82,83 @@ export function Materiales({ p, cambiar, alCerrar }: Props) {
           </div>
         </fieldset>
       ))}
+    </Dialogo>
+  );
+}
+
+const RESUMEN_AUTOMATICO = 'La app ya cuenta sola las bisagras, jaladeras y correderas, los tornillos de las uniones, los soportes de repisa, el cubrecanto y el pegamento. Aquí agrega lo demás: patas, tuercas, rondanas, taquetes para fijar a muro, cerraduras, luces, etc.';
+
+/** Catálogo de accesorios: elegir bisagra y jaladera del mueble y agregar lo que la app no cuenta sola. */
+export function Accesorios({ p, cambiar, alCerrar }: Props) {
+  const [busca, setBusca] = useState('');
+  const [cat, setCat] = useState<Categoria | 'todas'>('todas');
+  const [propio, setPropio] = useState('');
+  const [unidadPropia, setUnidadPropia] = useState('pza');
+  const lista = p.accesorios ?? [];
+  const normal = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  const visibles = CATALOGO.filter((x) => (cat === 'todas' || x.categoria === cat) && (!busca.trim() || normal(`${x.nombre} ${x.detalle ?? ''}`).includes(normal(busca.trim()))));
+  const agregar = (x: Omit<AccesorioProyecto, 'id' | 'cantidad' | 'uso'>) => cambiar((s) => {
+    const previos = s.accesorios ?? [];
+    const ya = previos.find((y) => y.nombre === x.nombre && y.unidad === x.unidad);
+    return { ...s, accesorios: ya ? previos.map((y) => (y === ya ? { ...y, cantidad: y.cantidad + 1 } : y)) : [...previos, { ...x, id: nuevoId(), cantidad: 1, uso: '' }] };
+  });
+  const editar = (id: string, m: Partial<AccesorioProyecto>, g?: string) => cambiar((s) => ({ ...s, accesorios: (s.accesorios ?? []).map((y) => (y.id === id ? { ...y, ...m } : y)) }), g);
+  const hay = (t: string) => p.piezas.some((q) => q.tipo === t);
+  const cuantos = (nombre: string) => lista.filter((y) => y.nombre === nombre).reduce((n, y) => n + y.cantidad, 0);
+  const herrajes = (k: 'bisagra' | 'jaladera', v: string) => cambiar((s) => ({ ...s, herrajesMueble: { ...s.herrajesMueble, [k]: v } }));
+  return (
+    <Dialogo ancho titulo="Accesorios y herrajes" alCerrar={alCerrar}>
+      <p>{RESUMEN_AUTOMATICO}</p>
+      {(hay('puerta') || hay('cajon')) && (
+        <section><h3>Bisagra y jaladera del mueble</h3>
+          <div className="dos">
+            {hay('puerta') && <Selector etiqueta="Bisagra" valor={p.herrajesMueble?.bisagra ?? BISAGRA_INICIAL} opciones={BISAGRAS.map((x) => [x.id, x.nombre])} alCambiar={(v) => herrajes('bisagra', v)} ayuda={accesorio(p.herrajesMueble?.bisagra ?? BISAGRA_INICIAL)?.detalle} />}
+            <Selector etiqueta="Jaladera" valor={p.herrajesMueble?.jaladera ?? JALADERA_INICIAL} opciones={[...JALADERAS.map((x): [string, string] => [x.id, x.nombre]), [SIN_JALADERA, 'Sin jaladera']]} alCambiar={(v) => herrajes('jaladera', v)} ayuda="Cada puerta o cajón puede llevar otra: elígela al seleccionar la pieza." />
+          </div>
+        </section>
+      )}
+      <div className="accesorios">
+        <section className="catalogo" aria-labelledby="t-catalogo">
+          <h3 id="t-catalogo">Catálogo</h3>
+          <div className="campo"><label htmlFor="buscar-accesorio" className="solo-lector">Buscar accesorio</label>
+            <input id="buscar-accesorio" type="search" placeholder="Buscar: tuerca, bisagra, 1/4, M6..." value={busca} onChange={(e) => setBusca(e.target.value)} onKeyDown={(e) => e.stopPropagation()} /></div>
+          <div className="chips" role="group" aria-label="Tipo de accesorio">
+            {[{ id: 'todas' as const, nombre: 'Todos' }, ...CATEGORIAS].map((k) => <button key={k.id} type="button" aria-pressed={cat === k.id} onClick={() => setCat(k.id)}>{k.nombre}</button>)}
+          </div>
+          <ul className="lista-catalogo">
+            {visibles.map((x) => {
+              const n = cuantos(x.nombre);
+              return (
+                <li key={x.id}>
+                  <span><strong>{x.nombre}</strong>{x.detalle && <small>{x.detalle}</small>}</span>
+                  <button type="button" className={`btn${n ? ' agregado' : ''}`} onClick={() => agregar({ catalogoId: x.id, nombre: x.nombre, categoria: x.categoria, unidad: x.unidad })} aria-label={`Agregar ${x.nombre}`}>{n ? `+1 (${formatear(n, 'mm')})` : 'Agregar'}</button>
+                </li>
+              );
+            })}
+            {!visibles.length && <li className="nota">No hay nada con ese nombre. Agrégalo abajo como accesorio propio.</li>}
+          </ul>
+          <form className="propio" onSubmit={(e) => { e.preventDefault(); const n = propio.trim(); if (!n) return; agregar({ nombre: n, categoria: categoriaDe(n), unidad: unidadPropia }); setPropio(''); }}>
+            <div className="campo"><label htmlFor="acc-propio">¿No está? Escribe el tuyo</label>
+              <input id="acc-propio" value={propio} placeholder="Ej. Jaladera negra mate 224 mm" onChange={(e) => setPropio(e.target.value)} onKeyDown={(e) => e.stopPropagation()} /></div>
+            <Selector etiqueta="Se cuenta por" valor={unidadPropia} opciones={[['pza', 'Pieza'], ['par', 'Par'], ['juego', 'Juego'], ['m', 'Metro'], ['caja', 'Caja']]} alCambiar={setUnidadPropia} />
+            <button type="submit" className="btn" disabled={!propio.trim()}>Agregar</button>
+          </form>
+        </section>
+        <section className="en-mueble" aria-labelledby="t-agregados">
+          <h3 id="t-agregados">Agregados a este mueble</h3>
+          {lista.length === 0 ? <p className="nota">Todavía no agregas accesorios. Toca “Agregar” en el catálogo.</p> : (
+            <ul>{lista.map((x) => (
+              <li key={x.id}>
+                <div className="fila-acc"><strong>{x.nombre}</strong><button type="button" className="enlace peligro-enlace" onClick={() => cambiar((s) => ({ ...s, accesorios: (s.accesorios ?? []).filter((y) => y.id !== x.id) }))}>Quitar</button></div>
+                <div className="dos desigual-inv">
+                  <CampoMedida etiqueta="Cantidad" valor={x.cantidad} unidad={x.unidad as 'mm'} min={x.unidad === 'm' ? 0.1 : 1} max={10000} alCambiar={(v, g) => editar(x.id, { cantidad: x.unidad === 'm' ? Math.round(v * 10) / 10 : Math.max(1, Math.round(v)) }, g)} />
+                  <CampoTexto etiqueta="Para qué" valor={x.uso} alCambiar={(v) => editar(x.id, { uso: v.trim() })} />
+                </div>
+              </li>
+            ))}</ul>
+          )}
+        </section>
+      </div>
     </Dialogo>
   );
 }

@@ -3,6 +3,7 @@ import type { Parte, Proyecto } from '../core/tipos';
 import { MOVIBLES } from '../core/editar';
 import { formatear } from '../core/unidades';
 import { proyectar, tamVista, tono, type Vista } from '../planos/vistas';
+import { ubicarJaladeras } from '../core/accesorios';
 import { CampoMedida } from './comunes';
 
 const CINTA = 26;
@@ -78,6 +79,7 @@ export function Lienzo({ proyecto: p, partes, vista, seleccion, conError, verDen
   const dibujos = useMemo(() => partes.filter((a) => a.caja.w > 0 && a.caja.h > 0 && a.caja.d > 0)
     .map((a) => ({ a, r: proyectar(a.caja, p.medidas, vista) })).sort((a, b) => a.r.prof - b.r.prof), [partes, p.medidas, vista]);
 
+  const jaladeras = useMemo(() => ubicarJaladeras(partes, p).map((j) => ({ j, r: proyectar(j.caja, p.medidas, vista) })), [partes, p, vista]);
   const px = (x: number) => cam.x + x * cam.k;
   const py = (y: number) => cam.y + y * cam.k;
 
@@ -161,6 +163,9 @@ export function Lienzo({ proyecto: p, partes, vista, seleccion, conError, verDen
         {vista !== 'arriba' && <line x1={CINTA} x2={area.w} y1={py(t.h)} y2={py(t.h)} className="piso" />}
         {dibujos.map((d) => pieza(d))}
         {tapadas.map((d) => pieza(d, true))}
+        {!verDentro && jaladeras.map(({ j, r }) => (j.forma === 'perilla' && vista === 'frente'
+          ? <circle key={`j${j.parteId}`} cx={px(r.x + r.w / 2)} cy={py(r.y + r.h / 2)} r={(r.w / 2) * cam.k} className="jaladera" />
+          : <rect key={`j${j.parteId}`} x={px(r.x)} y={py(r.y)} width={r.w * cam.k} height={r.h * cam.k} rx={Math.min(r.w, r.h) * cam.k * 0.35} className="jaladera" />))}
         {previa.map((a) => { const r = proyectar(a.caja, p.medidas, vista); return <rect key={a.id} x={px(r.x)} y={py(r.y)} width={Math.max(0, r.w * cam.k)} height={Math.max(0, r.h * cam.k)} className="previa" />; })}
         {principal && (
           <g className="marca-seleccion" pointerEvents="none">
