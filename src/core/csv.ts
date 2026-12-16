@@ -1,3 +1,4 @@
+import { CATEGORIAS, categoriaDe } from './accesorios';
 import type { Resultado } from './calcular';
 import { formatear } from './unidades';
 
@@ -20,6 +21,6 @@ export function csvCortes({ cortes, proyecto: p }: Resultado): string {
 }
 
 export const csvHerrajes = ({ herrajes }: Resultado): string => aCsv([
-  ['Herraje', 'Cantidad', 'Unidad', 'Para'],
-  ...herrajes.map((h) => [h.nombre, h.cantidad, h.unidad, h.uso]),
+  ['Tipo', 'Herraje', 'Cantidad', 'Unidad', 'Para'],
+  ...herrajes.map((h) => [CATEGORIAS.find((k) => k.id === categoriaDe(h.nombre))?.nombre ?? '', h.nombre, h.cantidad, h.unidad, h.uso]),
 ]);

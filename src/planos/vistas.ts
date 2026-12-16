@@ -2,6 +2,7 @@
 import type { Caja, Parte, Proyecto, Punto3 } from '../core/tipos';
 import type { Prim } from './dibujo';
 import { TINTA, linea, rect, texto } from './dibujo';
+import { acabadoDe, ubicarJaladeras } from '../core/accesorios';
 
 export type Vista = 'frente' | 'lado' | 'arriba';
 export interface Plano2D { x: number; y: number; w: number; h: number; prof: number }
@@ -31,6 +32,12 @@ export function dibujarOrtogonal(partes: Parte[], p: Proyecto, v: Vista, x0: num
     const tapada = pl.slice(i + 1).some(({ r: s }) => s.prof > r.prof - 0.01 && s.x <= r.x + 0.1 && s.y <= r.y + 0.1 && s.x + s.w >= r.x + r.w - 0.1 && s.y + s.h >= r.y + r.h - 0.1);
     if (tapada) out.push(rect(x0 + r.x * esc, y0 + r.y * esc, r.w * esc, r.h * esc, { guion: true, grosor: 0.13, trazo: '#8a9599' }));
   });
+  for (const { caja, forma } of ubicarJaladeras(partes, p)) {
+    const r = proyectar(caja, p.medidas, v);
+    const m = acabadoDe(p);
+    if (forma === 'perilla' && v === 'frente') out.push({ t: 'circulo', x: x0 + (r.x + r.w / 2) * esc, y: y0 + (r.y + r.h / 2) * esc, r: (r.w / 2) * esc, relleno: m.medio, trazo: m.oscuro, grosor: 0.2 });
+    else out.push(rect(x0 + r.x * esc, y0 + r.y * esc, r.w * esc, r.h * esc, { relleno: m.medio, trazo: m.oscuro, grosor: 0.2 }));
+  }
   return out;
 }
 
@@ -92,11 +99,24 @@ export interface OpcionesIso {
   color?: (a: Parte) => string;
   globos?: (a: Parte) => string | undefined;
   grosor?: number;
+  /** Dibuja las jaladeras sobre sus frentes. Por omisión, sí. */
+  jaladeras?: boolean;
 }
 
 /** Vista isométrica ajustada al recuadro (x, y, w, h). */
 export function dibujarIso(partes: Parte[], p: Proyecto, x: number, y: number, w: number, h: number, op: OpcionesIso = {}): Prim[] {
-  const items = ordenar(partes.filter((a) => a.caja.w > 0 && a.caja.h > 0 && a.caja.d > 0).map((a) => ({ a, c: explotar(a, p.medidas, op.explosion ?? 0) })));
+  const piezas: { a?: Parte; c: Caja }[] = partes.filter((a) => a.caja.w > 0 && a.caja.h > 0 && a.caja.d > 0).map((a) => ({ a, c: explotar(a, p.medidas, op.explosion ?? 0) }));
+  if (op.jaladeras !== false) {
+    // La jaladera se mueve junto con su frente en la vista separada.
+    for (const j of ubicarJaladeras(partes, p)) {
+      const f = piezas.find((q) => q.a?.id === j.parteId);
+      if (!f?.a) continue;
+      const d = { x: f.c.x - f.a.caja.x, y: f.c.y - f.a.caja.y, z: f.c.z - f.a.caja.z };
+      piezas.push({ c: { ...j.caja, x: j.caja.x + d.x, y: j.caja.y + d.y, z: j.caja.z + d.z } });
+    }
+  }
+  const items = ordenar(piezas);
+  const metal = acabadoDe(p);
   if (!items.length) return [];
   const esquinas = items.flatMap(({ c }) => [c.x, c.x + c.w].flatMap((X) => [c.y, c.y + c.h].flatMap((Y) => [c.z, c.z + c.d].map((Z) => iso({ x: X, y: Y, z: Z })))));
   const xs = esquinas.map((e) => e[0]);
@@ -108,9 +128,9 @@ export function dibujarIso(partes: Parte[], p: Proyecto, x: number, y: number, w
   const pt = (X: number, Y: number, Z: number): [number, number] => { const q = iso({ x: X, y: Y, z: Z }); return [ox + q[0] * esc, oy + q[1] * esc]; };
   const out: Prim[] = [];
   for (const { a, c } of items) {
-    const base = op.color?.(a) ?? p.materiales.find((m) => m.id === a.materialId)?.color ?? '#dddddd';
+    const base = !a ? metal.medio : op.color?.(a) ?? p.materiales.find((m) => m.id === a.materialId)?.color ?? '#dddddd';
     const [X, Y, Z] = [c.x + c.w, c.y + c.h, c.z + c.d];
-    const cara = (pts: [number, number][], f: number) => out.push({ t: 'poli', pts, relleno: tono(base, f), trazo: TINTA, grosor: op.grosor ?? 0.15 });
+    const cara = (pts: [number, number][], f: number) => out.push({ t: 'poli', pts, relleno: tono(base, f), trazo: a ? TINTA : metal.oscuro, grosor: a ? op.grosor ?? 0.15 : 0.1 });
     cara([pt(c.x, Y, c.z), pt(X, Y, c.z), pt(X, Y, Z), pt(c.x, Y, Z)], 1.35);
     cara([pt(c.x, c.y, Z), pt(X, c.y, Z), pt(X, Y, Z), pt(c.x, Y, Z)], 1.12);
     cara([pt(X, c.y, c.z), pt(X, Y, c.z), pt(X, Y, Z), pt(X, c.y, Z)], 0.88);
@@ -118,6 +138,7 @@ export function dibujarIso(partes: Parte[], p: Proyecto, x: number, y: number, w
   if (op.globos) {
     const puestos: [number, number][] = [];
     items.forEach(({ a, c }, i) => {
+      if (!a) return;
       const s = op.globos!(a);
       if (!s) return;
       const delante = items.slice(i + 1).map((q) => silueta(q.c));

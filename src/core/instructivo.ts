@@ -3,7 +3,8 @@ import type { Contacto, Modelo, Parte, Proyecto, RolParte } from './tipos';
 import type { Corte } from './cortes';
 import { codigoDe } from './cortes';
 import type { Herraje } from './herrajes';
-import { CLAVO_FONDO, Conteo, TORNILLO_RESPALDO, bisagrasPorPuerta, fijacionesContorno, nombreCorredera, sumarUniones } from './herrajes';
+import { CLAVO_FONDO, Conteo, TORNILLO_RESPALDO, bisagrasPorPuerta, fijacionesContorno, nombreCorredera, sumarJaladera, sumarUniones } from './herrajes';
+import { bisagraDe, jaladeraDe } from './accesorios';
 import { conUnidad } from './unidades';
 
 export interface Paso {
@@ -165,10 +166,10 @@ export function generarInstructivo(modelo: Modelo, cortes: Corte[], p: Proyecto)
     paso(uno ? 'Mete el cajón y ajusta su frente' : 'Mete los cajones y ajusta sus frentes', [
       `Fija la parte móvil de la corredera a ${uno ? 'la caja' : 'cada caja'}, mete ${uno ? 'el cajón' : 'los cajones'} y comprueba que corra suave.`,
       `Presenta ${lista(frentes)} dejando ${u(R.holguraFrentes)} libres en las orillas${frentes.length > 1 ? ` y ${u(R.holguraEntreFrentes)} entre frentes` : ''}.`,
-      'Atornilla el frente desde adentro de la caja y coloca la jaladera.',
+      cajones.some((q) => jaladeraDe(p, q)) ? 'Atornilla el frente desde adentro de la caja y coloca la jaladera.' : 'Atornilla el frente desde adentro de la caja.',
     ], frentes, (c) => {
       c.sumar('Tornillo para fijar frente de cajón', 4 * cajones.length, 'este paso');
-      c.sumar('Jaladera', cajones.length, 'este paso');
+      cajones.forEach((q) => sumarJaladera(c, p, q.id, 'este paso'));
     }, 'Usa cinta doble cara o calzas para detener el frente mientras lo atornillas.');
   }
 
@@ -184,12 +185,12 @@ export function generarInstructivo(modelo: Modelo, cortes: Corte[], p: Proyecto)
     paso(puertas.length === 1 ? 'Coloca la puerta' : 'Coloca las puertas', [
       ...puertas.map((a) => `${cod(a)}: lleva ${bisagrasPorPuerta(a.caja.h, p)} bisagras.`),
       `Cuelga y ajusta hasta dejar ${u(R.holguraFrentes)} libres en las orillas${puertas.length > 1 ? ` y ${u(R.holguraEntreFrentes)} entre puertas` : ''}.`,
-      'Coloca la jaladera al final, con la puerta ya alineada.',
+      ...(puertas.some((a) => jaladeraDe(p, p.piezas.find((x) => x.id === a.piezaId))) ? ['Coloca la jaladera al final, con la puerta ya alineada.'] : []),
     ], puertas, (c) => puertas.forEach((a) => {
       const n = bisagrasPorPuerta(a.caja.h, p);
-      c.sumar('Bisagra de cazoleta', n, 'este paso');
+      c.sumar(bisagraDe(p, p.piezas.find((x) => x.id === a.piezaId)).nombre, n, 'este paso');
       c.sumar('Tornillo para bisagra', n * R.tornillosPorBisagra, 'este paso');
-      c.sumar('Jaladera', 1, 'este paso');
+      sumarJaladera(c, p, a.piezaId, 'este paso');
     }), 'Barrena la cazoleta con las medidas de la ficha de tu bisagra: cambian según la marca y el tipo.');
   }
   paso('Revisión final', [

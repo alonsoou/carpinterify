@@ -2,6 +2,7 @@ import { useId, useMemo, useState } from 'react';
 import type { FichaEntrega, Proyecto } from '../core/tipos';
 import type { Resultado } from '../core/calcular';
 import { csvCortes, csvHerrajes } from '../core/csv';
+import { CATEGORIAS, categoriaDe } from '../core/accesorios';
 import { conUnidad, formatear } from '../core/unidades';
 import { descargar, leerMarca, nombreArchivo } from '../estado/almacen';
 import { CampoTexto, Dialogo } from './comunes';
@@ -15,7 +16,7 @@ function Pendientes({ r }: { r: Resultado }) {
   return n ? <p className="franja error"><strong>No cortes todavía.</strong> El diseño tiene {n} {n === 1 ? 'error' : 'errores'} por corregir. Revísalos en Diseño.</p> : null;
 }
 
-export function Cortes({ r }: { r: Resultado }) {
+export function Cortes({ r, alAccesorios }: { r: Resultado; alAccesorios: () => void }) {
   const p = r.proyecto;
   const f = (n: number) => formatear(n, p.unidad);
   if (!r.cortes.length) return <div className="resultados"><p>Agrega piezas en Diseño para ver aquí la lista de cortes.</p></div>;
@@ -41,11 +42,22 @@ export function Cortes({ r }: { r: Resultado }) {
       </table></div>
       <p className="nota">Considera {conUnidad(p.reglas.kerf, p.unidad)} de margen por corte y {conUnidad(p.reglas.refilado, p.unidad)} de refilado por lado. El acomodo dibujado está en Planos, sección Tableros.</p>
 
-      <div className="fila-titulo"><h2>Herrajes y accesorios</h2><button type="button" className="btn" onClick={() => descargar(csvHerrajes(r), nombreArchivo(p, ' - herrajes.csv'), 'text/csv;charset=utf-8')}>Descargar CSV</button></div>
+      <div className="fila-titulo"><h2>Herrajes y accesorios</h2>
+        <span className="botones">
+          <button type="button" className="btn primario" onClick={alAccesorios}>Agregar accesorios</button>
+          <button type="button" className="btn" onClick={() => descargar(csvHerrajes(r), nombreArchivo(p, ' - herrajes.csv'), 'text/csv;charset=utf-8')}>Descargar CSV</button>
+        </span></div>
       <div className="tabla"><table>
         <thead><tr><th>Herraje</th><th className="n">Cantidad</th><th>Para</th></tr></thead>
-        <tbody>{r.herrajes.map((h) => <tr key={h.nombre}><td>{h.nombre}</td><td className="n">{h.cantidad} {h.unidad}</td><td>{h.uso}</td></tr>)}</tbody>
+        <tbody>{CATEGORIAS.map((k) => {
+          const filas = r.herrajes.filter((h) => categoriaDe(h.nombre) === k.id);
+          return filas.length ? [
+            <tr key={k.id} className="grupo-tabla"><th colSpan={3}>{k.nombre}</th></tr>,
+            ...filas.map((h) => <tr key={`${h.nombre}|${h.unidad}`}><td>{h.nombre}{h.manual && <span className="marca-manual">agregado</span>}</td><td className="n">{formatear(h.cantidad, 'mm')} {h.unidad}</td><td>{h.uso}</td></tr>),
+          ] : null;
+        })}</tbody>
       </table></div>
+      <p className="nota">Las cantidades salen del diseño. Lo marcado como “agregado” lo pusiste tú en Accesorios.</p>
     </div>
   );
 }

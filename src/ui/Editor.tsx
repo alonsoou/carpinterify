@@ -8,7 +8,7 @@ import { descargar, duplicarProyecto, nombreArchivo, useProyecto } from '../esta
 import type { Vista } from '../planos/vistas';
 import { Lienzo, type ControlLienzo } from './Lienzo';
 import { Propiedades } from './Propiedades';
-import { Materiales, Reglas } from './Dialogos';
+import { Accesorios, Materiales, Reglas } from './Dialogos';
 import { Cortes, Planos } from './Resultados';
 import { CampoTexto, IconoPieza } from './comunes';
 import { irA } from './App';
@@ -40,7 +40,7 @@ export function Editor({ inicial }: { inicial: Proyecto }) {
   const [doble, setDoble] = useState(() => window.innerWidth >= 1360);
   const [verDentro, setVerDentro] = useState(false);
   const [seleccion, setSeleccion] = useState<string | null>(null);
-  const [dialogo, setDialogo] = useState<'reglas' | 'materiales' | null>(null);
+  const [dialogo, setDialogo] = useState<'reglas' | 'materiales' | 'accesorios' | null>(null);
   const [panel, setPanel] = useState<'piezas' | 'propiedades' | null>(null);
   const [nota, setNota] = useState('');
   const [arrastre, setArrastre] = useState<Arrastre | null>(null);
@@ -153,7 +153,7 @@ export function Editor({ inicial }: { inicial: Proyecto }) {
         </div>
       </header>
 
-      {pestana === 'cortes' && <Cortes r={r} />}
+      {pestana === 'cortes' && <Cortes r={r} alAccesorios={() => setDialogo('accesorios')} />}
       {pestana === 'planos' && <Planos r={r} cambiar={cambiar} />}
       {pestana === 'diseno' && (
         <main className={`mesa${panel ? ` con-${panel}` : ''}`}>
@@ -217,6 +217,7 @@ export function Editor({ inicial }: { inicial: Proyecto }) {
       {arrastre?.activo && <div className="fantasma" style={{ left: arrastre.x, top: arrastre.y }}><IconoPieza tipo={arrastre.tipo} />{NOMBRES_TIPO[arrastre.tipo]}</div>}
       {dialogo === 'reglas' && <Reglas p={p} cambiar={cambiar} alCerrar={() => setDialogo(null)} />}
       {dialogo === 'materiales' && <Materiales p={p} cambiar={cambiar} alCerrar={() => setDialogo(null)} />}
+      {dialogo === 'accesorios' && <Accesorios p={p} cambiar={cambiar} alCerrar={() => setDialogo(null)} />}
     </div>
   );
 }

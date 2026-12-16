@@ -3,8 +3,9 @@ import type { Corte } from './cortes';
 import { metrosCanto } from './cortes';
 import { repartir } from './geometria';
 import { formatear } from './unidades';
+import { CATEGORIAS, bisagraDe, categoriaDe, jaladeraDe } from './accesorios';
 
-export interface Herraje { nombre: string; cantidad: number; unidad: string; uso: string }
+export interface Herraje { nombre: string; cantidad: number; unidad: string; uso: string; /** Agregado a mano por el carpintero. */ manual?: boolean }
 
 export function bisagrasPorPuerta(alto: number, p: Proyecto): number {
   const r = p.reglas;
@@ -60,18 +61,33 @@ export function calcularHerrajes(modelo: Modelo, cortes: Corte[], p: Proyecto): 
     c.sumar(nombreCorredera(modelo.correderas[q.id], p), 1, 'cajones', 'par');
     c.sumar('Tornillo para corredera', p.reglas.tornillosPorCorredera, 'correderas');
     c.sumar('Tornillo para fijar frente de cajón', 4, 'frentes de cajón');
-    c.sumar('Jaladera', 1, 'cajones');
+    sumarJaladera(c, p, q.id, 'cajones');
   }
   for (const d of de('puerta')) {
     const n = bisagrasPorPuerta(d.caja.h, p);
-    c.sumar('Bisagra de cazoleta', n, 'puertas');
+    const q = p.piezas.find((x) => x.id === d.piezaId);
+    c.sumar(bisagraDe(p, q).nombre, n, 'puertas');
     c.sumar('Tornillo para bisagra', n * p.reglas.tornillosPorBisagra, 'bisagras');
-    c.sumar('Jaladera', 1, 'puertas');
+    sumarJaladera(c, p, d.piezaId, 'puertas');
   }
   c.sumar('Soporte para repisa', 4 * partes.filter((q) => q.movil).length, 'repisas móviles');
   const canto = metrosCanto(cortes);
   if (canto > 0) c.sumar(`Cubrecanto de ${formatear(p.reglas.canto, 'mm')} mm`, Math.ceil(canto * 1.1 * 10) / 10, 'orillas visibles (incluye 10 % extra)', 'm');
   const pega = contactos.some((x) => p.uniones.find((u) => u.id === x.unionId)?.pegamento);
   if (pega) c.sumar('Pegamento para madera', 1, 'uniones pegadas', 'envase');
-  return c.lista();
+  const lista = c.lista();
+  for (const x of p.accesorios ?? []) {
+    const previo = lista.find((h) => h.nombre === x.nombre && h.unidad === x.unidad);
+    const uso = x.uso.trim() || 'agregado por ti';
+    if (previo) { previo.cantidad += x.cantidad; previo.uso += `; ${uso}`; previo.manual = true; } else lista.push({ nombre: x.nombre, cantidad: x.cantidad, unidad: x.unidad, uso, manual: true });
+  }
+  // Ordena por tipo de herraje, como se acomodan en la tienda.
+  const orden = (h: Herraje) => CATEGORIAS.findIndex((k) => k.id === categoriaDe(h.nombre));
+  return lista.map((h, i) => ({ h, i })).sort((x, y) => orden(x.h) - orden(y.h) || x.i - y.i).map((x) => x.h);
+}
+
+/** Suma la jaladera de una puerta o cajón, si lleva. Lo que va por metro no se cuenta solo. */
+export function sumarJaladera(c: Conteo, p: Proyecto, piezaId: string, uso: string, n = 1) {
+  const j = jaladeraDe(p, p.piezas.find((x) => x.id === piezaId));
+  if (j && j.unidad === 'pza') c.sumar(j.nombre, n, uso);
 }
