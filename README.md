@@ -43,7 +43,7 @@ Atajos: flechas mueven la pieza elegida, `Supr` la quita, `Ctrl+D` duplica, `Ctr
 
 ## Qué está listo
 
-- 8 puntos de partida: buró, cajonera, mesa, escritorio, clóset, mueble de cocina, librero y desde cero.
+- 9 puntos de partida: buró, cajonera, cajonera doble, mesa, escritorio, clóset, mueble de cocina, librero y desde cero.
 - 12 tipos de pieza con arrastrar y soltar (mouse o dedo), cuadrícula, zoom y vistas de frente, lado, arriba y 3D.
 - Medidas automáticas según espesores, holguras y forma de construcción.
 - Validación: choques, medidas imposibles, piezas fuera de medida, sueltas o que no caben en la hoja, y correderas que no entran.
@@ -53,6 +53,8 @@ Atajos: flechas mueven la pieza elegida, `Supr` la quita, `Ctrl+D` duplica, `Ctr
 - Milímetros, centímetros y pulgadas en fracciones. Materiales, espesores, hojas y reglas editables.
 - Autoguardado, duplicar proyectos, deshacer y rehacer.
 - **Accesorios y herrajes**: catálogo de unos 90 accesorios (bisagras, jaladeras, correderas, tornillos y pijas, tuercas, rondanas, taquetes, soportes, patas y ruedas, cierres y más), con buscador y categorías. Se elige la bisagra y la jaladera del mueble, o una distinta por puerta o cajón, y se agregan a mano los que la app no cuenta sola, incluidos los propios con el nombre de tu proveedor. Las jaladeras se dibujan en plateado, dorado o negro mate en el diseño, la vista 3D (se mueven al abrir puertas y cajones), los planos y la ficha técnica. La lista de herrajes sale agrupada por tipo en pantalla, PDF y CSV.
+- **Armado por columnas** (botón “Armar por columnas” en el diseño): el mueble se divide en columnas y cada columna en filas de cajón, puerta o espacio abierto con repisas. Anchos y altos automáticos o fijos, 6 armados rápidos y vista previa. Por ejemplo, dos cajones a la izquierda y uno alto a la derecha.
+- **Interfaz compacta** con ratón; en pantallas táctiles los botones conservan su tamaño grande.
 - **Ajustes del negocio** (botón “Tu negocio” en el inicio): logo, nombre, responsable, teléfono, correo, sitio, dirección, color de acento y leyenda al pie. Se guardan en este navegador y firman todos los documentos.
 - **Ficha técnica** como primera hoja del PDF: logo, datos de contacto, vista 3D, medidas, materiales, tableros, herrajes, cliente, acabado y notas.
 - Cajetín profesional en cada hoja: quién elaboró (con logo), proyecto y cliente, contenido, escala, unidades, número de hoja, folio y fecha.
@@ -87,6 +89,7 @@ No son normas. Son puntos de partida editables en **Holguras y reglas** y **Mate
 - **Guardado local.** Los proyectos viven en el navegador; borrar sus datos los elimina. Usa “Guardar archivo” como respaldo. Todavía no hay cuentas ni sincronización.
 - **Accesorios:** la app cuenta sola bisagras, jaladeras, correderas, tornillos de unión, soportes de repisa, cubrecanto y pegamento; lo demás (patas, tuercas, rondanas, taquetes...) se agrega a mano con su cantidad. Los barrenos de jaladera no se acotan.
 - **Logo y datos del negocio:** se guardan en el navegador, no dentro del archivo del proyecto. En otro equipo hay que capturarlos de nuevo. El logo se reduce a 640 px por lado; en el PDF se ve nítido a tamaño de cajetín y de encabezado.
+- **Armado por columnas:** las columnas van de arriba abajo completas; no hay filas que crucen varias columnas. Al aplicarlo se reemplazan las divisiones, repisas, puertas y cajones (se puede deshacer).
 - **Uniones:** el nombre del herraje es editable; agregar un tipo de unión nuevo todavía requiere editar `src/core/valores.ts`.
 
 Antes de cortar un mueble real, verifica una pieza de muestra con tus herrajes.

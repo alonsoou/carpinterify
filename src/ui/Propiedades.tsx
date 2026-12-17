@@ -13,7 +13,7 @@ interface Props {
   cambiar: (f: (p: Proyecto) => Proyecto, grupo?: string) => void;
   alDuplicar: (id: string) => void;
   alQuitar: (id: string) => void;
-  alAbrir: (d: 'reglas' | 'materiales' | 'accesorios') => void;
+  alAbrir: (d: 'reglas' | 'materiales' | 'accesorios' | 'armado') => void;
 }
 
 export function Propiedades(props: Props) {
@@ -31,6 +31,7 @@ function DeMueble({ r, cambiar, alAbrir }: Props) {
       <h2>Mueble</h2>
       <div className="tres">{medida('ancho', 'Ancho')}{medida('alto', 'Alto')}{medida('profundidad', 'Profundidad')}</div>
       <p className="nota">Medidas totales por fuera. Usa las flechitas, la rueda del ratón o las flechas del teclado; con Mayús avanzas de 10 en 10.</p>
+      <button type="button" className="btn" onClick={() => alAbrir('armado')}>Armar por columnas</button>
       <h3>Construcción</h3>
       <Selector etiqueta="Unión entre piezas" valor={p.unionId} opciones={p.uniones.map((u) => [u.id, u.nombre])} alCambiar={(v) => cambiar((s) => ({ ...s, unionId: v }))}
         ayuda={p.uniones.find((u) => u.id === p.unionId)?.indicacion} />

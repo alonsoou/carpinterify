@@ -2,6 +2,7 @@
 import type { Material, Pieza, Proyecto, Reglas, TipoPieza, Union, Unidad } from './tipos';
 import { MATERIALES_INICIALES, NOMBRES_TIPO, REGLAS_INICIALES, UNIONES_INICIALES } from './valores';
 import { nuevoId } from './editar';
+import { aplicarArmado, leerArmado, type Armado } from './columnas';
 
 /** Preferencias del taller que se copian a cada proyecto nuevo. */
 export interface Taller { reglas: Reglas; materiales: Material[]; uniones: Union[]; unidad: Unidad; papel: 'carta' | 'a4' }
@@ -17,6 +18,8 @@ interface Plantilla {
   medidas: Proyecto['medidas'];
   reglas?: Partial<Reglas>;
   piezas: (t: Taller) => Pieza[];
+  /** Si se da, los frentes y divisiones salen del armado por columnas. */
+  armado?: Armado;
 }
 
 type Extra = Partial<Omit<Pieza, 'ancla'>> & { u?: number; v?: number };
@@ -59,6 +62,14 @@ export const PLANTILLAS: Plantilla[] = [
       const n = fabrica(t, ['mel-nogal', 16]);
       return [n('costado', { u: 0 }), n('costado', { u: 1 }), n('cubierta', { v: 1 }), n('zoclo', { v: 0 }), n('base', { v: 0 }), n('respaldo'),
         n('cajon', { v: 0.85 }), n('cajon', { v: 0.65 }), n('cajon', { v: 0.4 }), n('cajon', { v: 0.2 })];
+    },
+  },
+  {
+    id: 'cajonera-doble', nombre: 'Cajonera doble', detalle: 'Dos columnas: dos cajones y uno alto', medidas: { ancho: 900, alto: 800, profundidad: 450 },
+    armado: { columnas: [{ filas: [{ tipo: 'cajon' }, { tipo: 'cajon' }] }, { filas: [{ tipo: 'cajon' }] }] },
+    piezas: (t) => {
+      const n = fabrica(t, ['mel-nogal', 16]);
+      return [n('costado', { u: 0 }), n('costado', { u: 1 }), n('cubierta', { v: 1 }), n('zoclo', { v: 0 }), n('base', { v: 0 }), n('respaldo'), n('cajon', { v: 0.5 })];
     },
   },
   {
@@ -111,12 +122,13 @@ export function crearProyecto(plantillaId: string, nombre?: string, taller: Tall
   const base = PLANTILLAS.find((x) => x.id === plantillaId) ?? PLANTILLAS.at(-1)!;
   const t = structuredClone(taller);
   const ahora = Date.now();
-  return {
+  const p: Proyecto = {
     version: 1, id: nuevoId(), nombre: nombre?.trim() || (base.id === 'vacio' ? 'Mueble sin nombre' : base.nombre), tipoMueble: base.nombre,
     medidas: { ...(medidas ?? base.medidas) }, unidad: t.unidad, cuadricula: 10, papel: t.papel,
     unionId: t.uniones[0]?.id ?? 'tornillo', unionCajonId: t.uniones.find((x) => x.id === 'tope')?.id ?? t.uniones[0]?.id ?? 'tope',
     reglas: { ...t.reglas, ...base.reglas }, materiales: t.materiales, uniones: t.uniones, piezas: base.piezas(t), creado: ahora, modificado: ahora,
   };
+  return base.armado ? aplicarArmado(p, base.armado) : p;
 }
 
 /** Comprueba que un archivo importado sea un proyecto de la app y completa lo que falte. */
@@ -133,5 +145,5 @@ export function leerProyecto(dato: unknown): Proyecto {
     ? d.accesorios.filter((x) => x && typeof x.nombre === 'string' && x.nombre.trim() && typeof x.cantidad === 'number' && Number.isFinite(x.cantidad) && x.cantidad > 0)
       .map((x) => ({ id: typeof x.id === 'string' ? x.id : Math.random().toString(36).slice(2, 10), catalogoId: typeof x.catalogoId === 'string' ? x.catalogoId : undefined, nombre: x.nombre.trim(), categoria: typeof x.categoria === 'string' ? x.categoria : 'otros', cantidad: x.cantidad, unidad: typeof x.unidad === 'string' && x.unidad ? x.unidad : 'pza', uso: typeof x.uso === 'string' ? x.uso : '' }))
     : undefined;
-  return { ...base, ...d, reglas: { ...base.reglas, ...d.reglas }, uniones: d.uniones?.length ? d.uniones : base.uniones, accesorios } as Proyecto;
+  return { ...base, ...d, reglas: { ...base.reglas, ...d.reglas }, uniones: d.uniones?.length ? d.uniones : base.uniones, accesorios, armado: leerArmado(d.armado) } as Proyecto;
 }
