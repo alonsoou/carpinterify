@@ -111,7 +111,7 @@ function Nuevo({ plantilla, alCerrar, alFallar }: { plantilla: string; alCerrar:
   };
   const campo = (k: keyof typeof m, e: string) => <CampoMedida etiqueta={e} valor={m[k]} unidad={taller.unidad} min={50} max={6000} alCambiar={(v) => setM((s) => ({ ...s, [k]: v }))} />;
   return (
-    <Dialogo titulo={base.id === 'vacio' ? 'Mueble desde cero' : `Nuevo ${base.nombre.toLowerCase()}`} alCerrar={alCerrar}
+    <Dialogo titulo={base.id === 'vacio' ? 'Mueble desde cero' : `Nuevo mueble: ${base.nombre}`} alCerrar={alCerrar}
       acciones={<button type="button" className="btn primario" onClick={crear}>Crear proyecto</button>}>
       <div className="campo"><label htmlFor="nombre">Nombre</label><input id="nombre" value={nombre} placeholder="Ej. Buró recámara principal" onChange={(e) => setNombre(e.target.value)} /></div>
       <div className="tres">{campo('ancho', 'Ancho')}{campo('alto', 'Alto')}{campo('profundidad', 'Profundidad')}</div>

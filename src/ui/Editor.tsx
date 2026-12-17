@@ -9,6 +9,7 @@ import type { Vista } from '../planos/vistas';
 import { Lienzo, type ControlLienzo } from './Lienzo';
 import { Propiedades } from './Propiedades';
 import { Accesorios, Materiales, Reglas } from './Dialogos';
+import { ArmadoColumnas } from './Armado';
 import { Cortes, Planos } from './Resultados';
 import { CampoTexto, IconoPieza } from './comunes';
 import { irA } from './App';
@@ -40,7 +41,7 @@ export function Editor({ inicial }: { inicial: Proyecto }) {
   const [doble, setDoble] = useState(() => window.innerWidth >= 1360);
   const [verDentro, setVerDentro] = useState(false);
   const [seleccion, setSeleccion] = useState<string | null>(null);
-  const [dialogo, setDialogo] = useState<'reglas' | 'materiales' | 'accesorios' | null>(null);
+  const [dialogo, setDialogo] = useState<'reglas' | 'materiales' | 'accesorios' | 'armado' | null>(null);
   const [panel, setPanel] = useState<'piezas' | 'propiedades' | null>(null);
   const [nota, setNota] = useState('');
   const [arrastre, setArrastre] = useState<Arrastre | null>(null);
@@ -158,6 +159,10 @@ export function Editor({ inicial }: { inicial: Proyecto }) {
       {pestana === 'diseno' && (
         <main className={`mesa${panel ? ` con-${panel}` : ''}`}>
           <aside className="panel izquierda" aria-label="Biblioteca de piezas">
+            <button type="button" className="btn armar" onClick={() => { setDialogo('armado'); setPanel(null); }}>
+              <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 3h18v18H3zM12 3v18M3 9h9M3 15h9" fill="none" stroke="currentColor" strokeWidth="1.8" /></svg>
+              <span><strong>Armar por columnas</strong><small>Cajones, puertas y repisas</small></span>
+            </button>
             <h2>Piezas</h2>
             <p className="nota">Arrástralas al mueble o tócalas para agregarlas.</p>
             {BIBLIOTECA.map((g) => (
@@ -218,6 +223,7 @@ export function Editor({ inicial }: { inicial: Proyecto }) {
       {dialogo === 'reglas' && <Reglas p={p} cambiar={cambiar} alCerrar={() => setDialogo(null)} />}
       {dialogo === 'materiales' && <Materiales p={p} cambiar={cambiar} alCerrar={() => setDialogo(null)} />}
       {dialogo === 'accesorios' && <Accesorios p={p} cambiar={cambiar} alCerrar={() => setDialogo(null)} />}
+      {dialogo === 'armado' && <ArmadoColumnas p={p} cambiar={cambiar} alCerrar={() => setDialogo(null)} />}
     </div>
   );
 }

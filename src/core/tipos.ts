@@ -136,6 +136,8 @@ export interface Proyecto {
   herrajesMueble?: { bisagra?: string; jaladera?: string; acabado?: 'plateado' | 'dorado' | 'negro' };
   /** Accesorios que agrega el carpintero, además de los que cuenta la app. */
   accesorios?: AccesorioProyecto[];
+  /** Último armado por columnas aplicado, para volver a editarlo. */
+  armado?: import('./columnas').Armado;
   /** Datos de entrega que salen en la ficha técnica. */
   ficha?: FichaEntrega;
   creado: number;
